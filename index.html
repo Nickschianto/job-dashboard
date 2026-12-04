@@ -1824,7 +1824,14 @@
             }
 
             const editorEl = document.querySelector('#cfg-profile-editor');
-            if (editorEl) {
+            if (editorEl && typeof toastui === 'undefined') {
+                // Fallback: la libreria editor non si e' caricata (CDN bloccata o irraggiungibile). Uso un campo di testo semplice (markdown).
+                const ta = document.createElement('textarea');
+                ta.value = appData.profile || '';
+                ta.style.cssText = 'width:100%;height:500px;background:#111;color:#e5e5e5;border:1px solid #333;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;box-sizing:border-box;';
+                editorEl.appendChild(ta);
+                window.profileEditor = { getMarkdown: () => ta.value };
+            } else if (editorEl) {
                 window.profileEditor = new toastui.Editor({
                     el: editorEl,
                     height: '500px',
