@@ -1560,9 +1560,9 @@
                 let totalJobs = usage.grand_total_jobs_returned || 0;
                 let maxBudgetJobs = accounts.reduce((acc, a) => acc + (a.budget_jobs || 5000), 0);
 
-                // Assuming $1 per 1000 jobs
-                let totalCost = (totalJobs / 1000).toFixed(2);
-                let totalBudget = (maxBudgetJobs / 1000).toFixed(2);
+                // $0.002 per risultato (curious_coder/linkedin-jobs-scraper)
+                let totalCost = (totalJobs * 0.002).toFixed(2);
+                let totalBudget = (maxBudgetJobs * 0.002).toFixed(2);
 
                 let accountsHtml = accounts.map(a => {
                     const maxJobs = a.budget_jobs || 5000;
@@ -1573,8 +1573,8 @@
                     if (pct > 80) barColor = 'var(--score-bad)';
                     else if (pct > 50) barColor = 'var(--score-ok)';
 
-                    const cost = (used / 1000).toFixed(2);
-                    const budget = (maxJobs / 1000).toFixed(2);
+                    const cost = (used * 0.002).toFixed(2);
+                    const budget = (maxJobs * 0.002).toFixed(2);
 
                     const isEnabled = a.enabled !== false && used < maxJobs;
                     const statusIcon = isEnabled ? '✅' : '⛔';
@@ -1587,11 +1587,7 @@
                         resetText = `<span style="color:var(--text-muted); font-size: 0.85em; margin-left: 10px;">(Resetta il ${formattedDate})</span>`;
                     }
 
-                    const accountNames = {
-                        1: 'Account 1 ($10)',
-                        2: 'Account 2 ($5)'
-                    };
-                    const accountName = accountNames[a.id] || `Account #${a.id}`;
+                    const accountName = a.label || `Account #${a.id}`;
 
                     return `
                         <div style="display: flex; align-items: center; margin-bottom: 12px; opacity: ${opacity};">
