@@ -3,9 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Job Search Dashboard</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23141414%22/><circle cx=%2250%22 cy=%2250%22 r=%2228%22 fill=%22none%22 stroke=%22%23f5f5f7%22 stroke-width=%227%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22%2334d399%22/></svg>">
+    <meta name="theme-color" content="#000000">
     <!-- Flatpickr per calendario multi-selezione -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
@@ -14,805 +15,373 @@
     <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/theme/toastui-editor-dark.min.css">
     <script src="https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"></script>
     <style>
+        /* Stile condiviso con le altre app personali:
+           sfondo nero, card #141414 raggio 18-24, pillole, bianco = selezionato, verde/rosso/ambra solo per i dati. */
         :root {
-            --bg-main: #0f0f0f;
-            --bg-card: #1c1c1c;
-            --bg-hover: #2a2a2a;
-            --text-light: #e0e0e0;
-            --text-muted: #888888;
-            --accent: #00ffcc;
-            /* Electric Green / Cyan */
-            --accent-hover: #00e6b8;
-            --border: #333333;
+            --bg-main: #000;
+            --bg-card: #141414;
+            --bg-hover: rgba(255, 255, 255, .05);
+            --field: #1c1c1c;
+            --text-light: #f5f5f7;
+            --text-muted: #8e8e99;
+            --accent: #f5f5f7;
+            --border: rgba(255, 255, 255, .09);
 
-            --score-good: #00ffcc;
-            --score-ok: #ffaa00;
-            --score-bad: #ff4444;
-            --score-none: #777777;
+            --up: #34d399;
+            --dn: #fb7185;
+            --warn: #fbbf24;
+            --info: #60a5fa;
+            --up-solid: #1a7352;
+            --dn-solid: #a8324a;
+            --neutral-solid: #2a2a2a;
+
+            --score-good: var(--up);
+            --score-high: var(--up);
+            --score-ok: var(--warn);
+            --score-bad: var(--dn);
+            --score-low: var(--dn);
+            --score-none: #8e8e99;
+            color-scheme: dark;
         }
+
+        * { box-sizing: border-box; }
+
+        html { background: #000; }
 
         body {
-            background-color: var(--bg-main);
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: env(safe-area-inset-top) 14px calc(30px + env(safe-area-inset-bottom));
+            background: transparent;
             color: var(--text-light);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            margin: 0;
-            padding: 30px;
-            line-height: 1.6;
+            font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+            font-variant-numeric: tabular-nums;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        h1,
-        h2,
-        h3,
-        h4 {
-            color: var(--text-light);
-            margin-top: 0;
-            font-weight: 600;
+        h1, h2, h3, h4 { margin: 0; color: var(--text-light); }
+        h1 { font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
+        h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+        h3 { font-size: 16px; font-weight: 700; }
+        h4 { font-size: 15px; font-weight: 700; }
+        small, .muted { color: var(--text-muted); }
+        small { font-size: 12px; }
+        code { font-size: .9em; background: var(--field); padding: 1px 6px; border-radius: 6px; }
+        a { color: var(--text-light); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .3); text-underline-offset: 3px; }
+        a:hover { text-decoration-color: currentColor; }
+        :focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+        /* --- Testata e navigazione --- */
+        .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 0 10px; }
+        .top .who { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+        .bot { display: inline-flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+        .bot i { width: 8px; height: 8px; border-radius: 50%; background: var(--up); }
+        .bot i.running { background: var(--warn); }
+        .bot i.pending { background: var(--info); }
+        .bot i.stopping { background: var(--dn); }
+
+        .bar-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+        .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+        nav {
+            display: flex;
+            gap: 2px;
+            width: max-content;
+            max-width: 100%;
+            padding: 5px;
+            background: rgba(20, 20, 20, .92);
+            border: 1px solid #262626;
+            border-radius: 30px;
+            -webkit-backdrop-filter: blur(28px) saturate(160%);
+            backdrop-filter: blur(28px) saturate(160%);
         }
 
-        .top-title-link {
+        .nav-link { padding: 7px 16px; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+        .nav-link:hover { background: var(--bg-hover); }
+        .nav-link.active { background: var(--text-light); color: #000; font-weight: 600; }
+
+        /* --- Pulsanti --- */
+        button, .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 36px;
+            padding: 7px 14px;
+            border: 1px solid transparent;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .07);
             color: var(--text-light);
+            font: inherit;
+            font-size: 14px;
             text-decoration: none;
-            border-bottom: 1px dashed var(--border);
             white-space: nowrap;
-            transition: color 0.2s, border-bottom-color 0.2s;
+            cursor: pointer;
+            transition: background .15s;
         }
 
-        .top-title-link:hover {
-            color: var(--accent);
-            border-bottom-color: var(--accent);
-        }
+        button:hover:not(:disabled), .btn:hover { background: rgba(255, 255, 255, .13); }
+        button:disabled { opacity: .4; cursor: not-allowed; }
+        button.primary, .btn.primary { background: var(--text-light); color: #000; font-weight: 600; }
+        button.primary:hover:not(:disabled), .btn.primary:hover { background: #d8d8dc; }
+        button.danger { background: transparent; border-color: var(--dn); color: var(--dn); }
+        button.danger:hover:not(:disabled) { background: rgba(251, 113, 133, .1); }
+        button.wide { width: 100%; min-height: 44px; }
 
-        .metric {
-            font-family: 'Courier New', Courier, monospace;
-            color: var(--accent);
-            font-size: 1.2em;
-            font-weight: bold;
-        }
+        /* --- Card e righe --- */
+        .card { background: var(--bg-card); border: 1px solid #222; border-radius: 24px; padding: 18px; margin: 12px 0; }
+        .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 12px; }
+        .section-head select { width: auto; }
+        .row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .foot { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+        .grid-header { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .grid-header .card { margin: 0; padding: 14px 16px; border-radius: 18px; }
+        .metric { font-weight: 700; letter-spacing: -.02em; }
+        .grid-header .metric { font-size: 24px; margin-top: 2px; }
+        .empty { padding: 60px 20px; text-align: center; }
+        .gate { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
 
-        .card {
-            background-color: var(--bg-card);
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+        .badge.fruitful { background: rgba(52, 211, 153, .14); color: var(--up); }
+        .badge.unfruitful { background: var(--neutral-solid); color: #a5a5ae; }
+
+        /* --- Punteggio --- */
+        .score { display: inline-block; min-width: 40px; padding: 4px 9px; border-radius: 10px; font-weight: 700; text-align: center; }
+        .score-top { background: var(--up); color: #04231a; }
+        .score-green { background: rgba(52, 211, 153, .14); color: var(--up); }
+        .score-orange { background: rgba(251, 191, 36, .13); color: var(--warn); }
+        .score-red { background: rgba(251, 113, 133, .1); color: var(--dn); }
+        .score-grey { background: var(--neutral-solid); color: #a5a5ae; }
+
+        /* --- Filtri --- */
+        .filters { display: grid; grid-template-columns: 252px minmax(0, 1fr) 210px; gap: 24px; align-items: start; }
+        .filters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .field-label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 13px; }
+        .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .chip {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            padding: 0 8px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .06);
+            font-size: 14px;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            transition: background .15s;
+        }
+        .chip:hover { background: rgba(255, 255, 255, .12); }
+        .chip.active { background: var(--text-light); color: #000; font-weight: 600; }
+        .chip.full { grid-column: 1 / -1; }
+
+        input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea, select {
+            width: 100%;
+            min-height: 38px;
+            padding: 8px 14px;
             border: 1px solid var(--border);
-            padding: 20px;
-            border-radius: 4px;
-            margin-bottom: 20px;
-        }
-
-        /* --- Layout --- */
-        .grid-header {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-        }
-
-        /* --- Buttons --- */
-        button {
-            background-color: transparent;
-            color: var(--accent);
-            border: 1px solid var(--accent);
-            padding: 6px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 0.9em;
-            transition: all 0.2s ease;
-        }
-
-        button:hover:not(:disabled) {
-            background-color: var(--accent);
-            color: var(--bg-main);
-        }
-
-        button:disabled {
-            border-color: var(--text-muted);
-            color: var(--text-muted);
-            cursor: not-allowed;
-        }
-
-        /* --- Ricerche --- */
-        .search-controls {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-
-        .search-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
             border-radius: 12px;
-            font-size: 0.75em;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-
-        .badge.fruitful {
-            background-color: var(--accent);
-            color: var(--bg-main);
-        }
-
-        .badge.unfruitful {
-            background-color: var(--score-none);
+            background: var(--field);
             color: var(--text-light);
+            font: inherit;
         }
+        textarea { resize: vertical; }
+        input::placeholder, textarea::placeholder { color: var(--text-muted); }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(255, 255, 255, .45); }
+        input[type="checkbox"], input[type="range"] { accent-color: var(--text-light); }
+        input[type="checkbox"] { width: 17px; height: 17px; margin: 0; vertical-align: middle; cursor: pointer; }
+        input[type="range"] { width: 100%; }
 
-        /* --- Categorie --- */
-        .categories-container {
-            display: flex;
-            gap: 20px;
-            overflow-x: auto;
-            padding-bottom: 20px;
-            scroll-behavior: smooth;
-        }
-
-        /* Scrollbar styles for horizontal scroll */
-        .categories-container::-webkit-scrollbar {
-            height: 8px;
-        }
-
-        .categories-container::-webkit-scrollbar-track {
-            background: var(--bg-main);
-            border-radius: 4px;
-        }
-
-        .categories-container::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 4px;
-        }
-
-        .categories-container::-webkit-scrollbar-thumb:hover {
-            background: var(--text-muted);
-        }
-
-        .category-item {
-            cursor: pointer;
-            transition: background 0.2s;
-            min-width: 300px;
-            max-width: 350px;
-            flex-shrink: 0;
-            margin-bottom: 0;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .category-item:hover {
-            background-color: var(--bg-hover);
-        }
-
-        .category-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .category-body {
-            display: none;
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px dashed var(--border);
-        }
-
-        .category-body.expanded {
-            display: block;
-        }
-
-        .job-urls {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
-
-        .job-urls li {
-            margin-bottom: 6px;
-        }
-
-        a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        a:hover {
-            text-decoration: underline;
-        }
-
-        /* --- Tutte le offerte (Table) --- */
-        .table-responsive {
-            overflow-x: auto;
-        }
-
-        .filters-grid {
-            flex: 1;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            align-content: start;
-        }
-
-        @media (max-width: 900px) {
-            .filters-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media (max-width: 600px) {
-            .filters-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
+        /* --- Calendario (flatpickr) --- */
+        .custom-inline-calendar { width: 250px; min-height: 250px; }
         .custom-inline-calendar .flatpickr-calendar,
         .custom-inline-calendar .flatpickr-innerContainer,
         .custom-inline-calendar .flatpickr-days,
-        .custom-inline-calendar .dayContainer {
-            width: 250px !important;
-            min-width: 250px !important;
-            max-width: 250px !important;
-        }
-
-        .custom-inline-calendar .flatpickr-calendar {
-            margin: 0 !important;
-            box-shadow: none !important;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: #2c2c2c !important;
-        }
-
+        .custom-inline-calendar .dayContainer { width: 250px !important; min-width: 250px !important; max-width: 250px !important; }
+        .custom-inline-calendar .flatpickr-calendar { margin: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
         .custom-inline-calendar .flatpickr-months,
         .custom-inline-calendar .flatpickr-month,
         .custom-inline-calendar .flatpickr-weekdays,
-        .custom-inline-calendar span.flatpickr-weekday {
-            background: transparent !important;
-        }
-
-        .custom-inline-calendar .flatpickr-day {
-            font-size: 1.1em !important;
-            max-width: none !important;
-            height: 32px !important;
-            line-height: 32px !important;
-        }
-
+        .custom-inline-calendar span.flatpickr-weekday,
+        .custom-inline-calendar .flatpickr-monthDropdown-months { background: transparent !important; }
+        .custom-inline-calendar .flatpickr-current-month { font-size: 15px !important; padding-top: 8px !important; }
+        .custom-inline-calendar span.flatpickr-weekday { color: var(--text-muted) !important; font-weight: 400 !important; }
+        .custom-inline-calendar .flatpickr-days { border: 0 !important; }
+        .custom-inline-calendar .flatpickr-day { max-width: none !important; height: 32px !important; line-height: 32px !important; border: 0 !important; border-radius: 16px !important; color: var(--text-light); }
+        .custom-inline-calendar .flatpickr-day:hover { background: rgba(255, 255, 255, .12) !important; }
+        .custom-inline-calendar .flatpickr-day.today { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35) !important; }
+        .custom-inline-calendar .flatpickr-day.inRange { background: rgba(255, 255, 255, .12) !important; box-shadow: none !important; }
+        .custom-inline-calendar .flatpickr-day.selected,
+        .custom-inline-calendar .flatpickr-day.startRange,
+        .custom-inline-calendar .flatpickr-day.endRange { background: var(--text-light) !important; color: #000 !important; box-shadow: none !important; }
         .custom-inline-calendar .flatpickr-day.nextMonthDay,
-        .custom-inline-calendar .flatpickr-day.prevMonthDay {
-            visibility: hidden !important;
+        .custom-inline-calendar .flatpickr-day.prevMonthDay { visibility: hidden !important; }
+
+        /* --- Tabella offerte --- */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; }
+        th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        th { padding-top: 4px; color: var(--text-muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
+        th.sortable { cursor: pointer; }
+        th.sortable:hover { color: var(--text-light); }
+        tbody tr:hover { background: var(--bg-hover); }
+        .c-check { width: 42px; text-align: center; }
+        .c-date { width: 112px; color: var(--text-muted); }
+        .c-score { width: 84px; text-align: center; }
+        .c-company { width: 300px; }
+        td.c-title, td.c-company { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .job-title { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 600; text-decoration: none; }
+        .job-title:hover { text-decoration: underline; }
+        .job-title.applied { color: var(--up); }
+        .score-link { text-decoration: none; }
+        .evaluating { margin-top: 5px; color: var(--warn); font-size: 12px; font-weight: 400; }
+        .evaluating-card { opacity: .5; background: var(--bg-hover); }
+
+        /* --- Finestre --- */
+        .modal-overlay { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .75); }
+        .modal-overlay.active { display: flex; }
+        #score-modal { z-index: 1010; }
+        #login-modal { position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; padding: 20px; background: #000; }
+        .modal-container { display: flex; flex-direction: column; width: 100%; max-width: 800px; max-height: 88vh; max-height: 88dvh; background: var(--bg-card); border: 1px solid #262626; border-radius: 24px; overflow: hidden; }
+        .modal-container.narrow { max-width: 640px; }
+        .login-box { width: 100%; max-width: 360px; }
+        .login-box h1 { margin-bottom: 20px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+        .modal-body { padding: 18px; overflow-y: auto; }
+        .modal-body > h4 { margin: 20px 0 10px; }
+        .modal-close { width: 36px; padding: 0; font-size: 20px; line-height: 1; }
+        .modal-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+        .modal-actions .btn-applied { margin-left: auto; }
+        .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .meta-grid strong { display: block; color: var(--text-muted); font-size: 12px; font-weight: 400; }
+        .meta-grid span { overflow-wrap: anywhere; }
+        .reasoning-box { padding: 14px 16px; border-radius: 14px; background: var(--field); line-height: 1.55; }
+        .reasoning-box ul { margin: 0; padding-left: 18px; }
+        .reasoning-box li + li { margin-top: 6px; }
+        .desc-box { margin-top: 18px; white-space: pre-wrap; line-height: 1.6; overflow-wrap: anywhere; }
+        .desc-box mark { background: rgba(251, 191, 36, .2); color: inherit; border-radius: 3px; padding: 0 2px; }
+        .error { color: var(--dn); font-size: 13px; }
+
+        /* --- Dashboard --- */
+        .bar-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+        .bar-row:first-child { border: 0; }
+        .bar-label { resize: horizontal; width: 260px; min-width: 150px; max-width: 600px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bar-track { flex-grow: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 4px; background: var(--text-light); }
+        .bar-value { min-width: 90px; text-align: right; }
+
+        .categories-container { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        .category-item { flex: 0 0 300px; margin: 0; border-radius: 18px; }
+        .category-header { display: flex; justify-content: space-between; gap: 14px; }
+        .category-header p { margin: 5px 0 0; color: var(--text-muted); font-size: 13px; }
+        .category-body { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); max-height: 250px; overflow-y: auto; }
+        .category-body.expanded { display: block; }
+        .job-urls { list-style: none; margin: 0; padding: 0; }
+        .job-urls li { margin-bottom: 6px; }
+
+        .history-list { padding: 4px 18px; }
+        .history-row { display: grid; grid-template-columns: 250px 250px minmax(0, 1fr); gap: 24px; align-items: center; padding: 14px 0; border-top: 1px solid var(--border); }
+        .history-row:first-child { border: 0; }
+        .history-row h3 { font-size: 15px; font-weight: 600; margin-bottom: 5px; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stats small { display: block; }
+        .titles { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+        .top-title-link { color: var(--text-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .top-title-link:hover { color: var(--text-light); }
+        .running { border-color: var(--warn); }
+        .running .big { margin-top: 4px; font-size: 22px; font-weight: 700; }
+
+        /* --- Configurazione --- */
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px; margin-top: 20px; }
+        .settings-column h3 { margin-bottom: 14px; }
+        .settings-column h3:not(:first-child) { margin-top: 28px; }
+        .search-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group > label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 13px; }
+        .form-group p { margin: 0 0 8px; color: var(--text-muted); font-size: 12px; }
+        .range-val { margin-top: 4px; text-align: right; font-weight: 700; }
+        .toggle-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .switch { position: relative; flex: none; width: 46px; height: 28px; }
+        .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; }
+        .slider { position: absolute; inset: 0; border-radius: 28px; background: #3a3a3d; cursor: pointer; transition: background .2s; }
+        .slider:before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+        input:checked + .slider { background: var(--up); }
+        input:checked + .slider:before { transform: translateX(18px); }
+        input:focus-visible + .slider { outline: 2px solid var(--info); outline-offset: 2px; }
+        .keyword-list { margin-bottom: 14px; }
+        .keyword-tag { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+        .keyword-tag .remove { padding: 0 6px; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+        .keyword-tag .remove:hover { color: var(--dn); }
+        .keyword-add-row { display: flex; gap: 6px; }
+
+        .usage-row { display: grid; grid-template-columns: 110px minmax(60px, 1fr) minmax(0, 330px) 74px; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
+        .usage-row:first-child { border: 0; }
+        .usage-row.off { opacity: .6; }
+        .usage-num { text-align: right; }
+        .usage-state { text-align: right; font-size: 12px; color: var(--text-muted); }
+        .usage-state.on { color: var(--up); }
+
+        #cfg-profile-editor { min-height: 500px; margin-top: 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-align: left; }
+        #cfg-profile-editor .toastui-editor-defaultUI { border: 0; }
+        #cfg-profile-editor button { min-height: 0; }
+
+        /* --- Avvisi --- */
+        .toast { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 2000; padding: 12px 18px; border: 1px solid #333; border-radius: 16px; background: rgba(28, 28, 28, .95); opacity: 0; transform: translateY(100px); visibility: hidden; transition: all .25s ease-out; }
+        .toast.active { opacity: 1; transform: none; visibility: visible; }
+
+        .hidden-auth { display: none !important; }
+
+        @media (max-width: 980px) {
+            .filters { grid-template-columns: minmax(0, 1fr) 210px; }
+            .filters .f-date { grid-column: 1 / -1; order: 3; }
+            .c-company { width: 220px; }
+            .history-row { grid-template-columns: 1fr 1fr; }
+            .history-row .titles-box { grid-column: 1 / -1; }
         }
 
-        .custom-inline-calendar {
-            width: 250px;
-            height: 250px;
-            overflow: visible;
-            display: flex;
-            justify-content: center;
+        @media (max-width: 640px) {
+            body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+            .top .email { display: none; }
+            nav { position: fixed; z-index: 90; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); width: auto; max-width: none; display: grid; grid-template-columns: repeat(3, 1fr); }
+            .nav-link { padding: 11px 0; text-align: center; font-size: 13px; }
+            .actions > *, .actions > span > button { flex: 1 1 auto; }
+            input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea, select { font-size: 16px; }
+            .card { padding: 16px; }
+            .grid-header .card { padding: 12px; }
+            .grid-header .metric { font-size: 17px; }
+            .filters { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+            .custom-inline-calendar { margin: 0 auto; }
+            .row-between .actions { width: 100%; }
+
+            /* tabella: ogni offerta diventa una riga a due piani */
+            .jobs-table, .jobs-table tbody { display: block; }
+            .jobs-table thead tr { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); }
+            .jobs-table th { width: auto; padding: 8px 0; border: 0; }
+            .jobs-table .job-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-areas: "check title score" "check company score" "check date score"; gap: 2px 8px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+            .jobs-table .job-row td { width: auto; padding: 0; border: 0; }
+            .jobs-table .job-row .c-check { grid-area: check; text-align: left; }
+            .jobs-table .job-row .c-title { grid-area: title; }
+            .jobs-table .job-row .c-company { grid-area: company; font-size: 13px; }
+            .jobs-table .job-row .c-date { grid-area: date; font-size: 12px; }
+            .jobs-table .job-row .c-score { grid-area: score; }
+
+            .modal-overlay { padding: 8px; }
+            .meta-grid { grid-template-columns: 1fr 1fr; }
+            .modal-actions .btn-applied { margin-left: 0; }
+            .bar-row { flex-wrap: wrap; gap: 6px 12px; }
+            .bar-label { resize: none; flex: 1 1 60%; width: auto; min-width: 0; }
+            .bar-track { order: 3; flex: 1 0 100%; }
+            .bar-value { min-width: 0; }
+            .history-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+            .usage-row { grid-template-columns: 1fr auto; gap: 6px 12px; }
+            .usage-row .bar-track { grid-column: 1 / -1; order: 3; }
+            .usage-num { grid-column: 1 / -1; order: 4; text-align: left; }
+            .toast { right: 14px; left: 14px; bottom: calc(80px + env(safe-area-inset-bottom)); text-align: center; }
         }
 
-        .flatpickr-alt-input {
-            padding: 8px 60px 8px 10px;
-            border-radius: 6px;
-            background: #2c2c2c;
-            color: #fff;
-            border: 1px solid var(--border);
-            width: 100%;
-            box-sizing: border-box;
-            height: 38px;
-        }
-
-        @keyframes pulse {
-            0% {
-                opacity: 0.7;
-            }
-
-            50% {
-                opacity: 1;
-            }
-
-            100% {
-                opacity: 0.7;
-            }
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9em;
-            text-align: left;
-        }
-
-        th,
-        td {
-            padding: 12px 15px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        th {
-            color: var(--text-muted);
-            font-weight: 500;
-            white-space: nowrap;
-        }
-
-        tbody tr:hover {
-            background-color: var(--bg-hover);
-        }
-
-        .score-green {
-            color: var(--score-good);
-            font-weight: bold;
-        }
-
-        .score-orange {
-            color: var(--score-ok);
-            font-weight: bold;
-        }
-
-        .score-red {
-            color: var(--score-bad);
-            font-weight: bold;
-        }
-
-        .score-grey {
-            color: var(--score-none);
-        }
-
-        /* --- Modal --- */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: rgba(0, 0, 0, 0.85);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .modal-overlay.active {
-            display: flex;
-        }
-
-        .modal-container {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            width: 100%;
-            max-width: 800px;
-            max-height: 85vh;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-        }
-
-        .modal-header {
-            padding: 15px 20px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .modal-body {
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .modal-close {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            font-size: 1.5em;
-            padding: 0;
-        }
-
-        .modal-close:hover {
-            color: var(--text-light);
-            background: none;
-        }
-
-        .reasoning-box {
-            background-color: rgba(255, 170, 0, 0.1);
-            border-left: 3px solid var(--score-ok);
-            padding: 10px 15px;
-            margin-bottom: 20px;
-            font-style: italic;
-        }
-
-        .desc-box {
-            font-family: inherit;
-            font-size: 0.95em;
-            white-space: pre-wrap;
-            color: var(--text-light);
-            line-height: 1.8;
-        }
-
-        /* --- Keyword Map --- */
-        .bar-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .bar-label {
-            resize: horizontal;
-            min-width: 150px;
-            max-width: 600px;
-            /* Per renderlo visibile aggiungo un bordino a destra */
-            border-right: 2px solid var(--border);
-            width: 250px;
-            font-size: 0.9em;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            cursor: ew-resize;
-            padding-right: 10px;
-        }
-
-        .bar-track {
-            flex-grow: 1;
-            background-color: var(--border);
-            height: 10px;
-            border-radius: 5px;
-            overflow: hidden;
-        }
-
-        .bar-fill {
-            background-color: var(--accent);
-            height: 100%;
-            transition: width 0.5s ease;
-        }
-
-        .bar-value {
-            min-width: 90px;
-            text-align: right;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 0.9em;
-            color: var(--accent);
-        }
-
-        /* --- Toast --- */
-        .toast {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            background: var(--bg-card);
-            border: 1px solid var(--accent);
-            color: var(--accent);
-            padding: 12px 24px;
-            border-radius: 8px;
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
-            transform: translateY(100px);
-            opacity: 0;
-            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            z-index: 2000;
-        }
-
-        .toast.active {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        /* --- Navigation --- */
-        nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            padding: 15px 20px;
-            background: rgba(44, 44, 44, 0.4);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--border);
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-            position: sticky;
-            top: 10px;
-            z-index: 100;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 15px;
-            align-items: center;
-        }
-
-        .nav-link {
-            color: var(--text-muted);
-            font-weight: 600;
-            cursor: pointer;
-            padding: 8px 16px;
-            border-radius: 8px;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            letter-spacing: 0.3px;
-        }
-
-        .nav-link:hover {
-            color: var(--text-light);
-            background: rgba(255, 255, 255, 0.05);
-            transform: translateY(-1px);
-        }
-
-        .nav-link.active {
-            color: var(--accent);
-            background: rgba(0, 255, 204, 0.1);
-            box-shadow: inset 0 0 0 1px rgba(0, 255, 204, 0.2);
-        }
-
-        /* --- Settings Form --- */
-        .settings-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 30px;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            color: var(--text-muted);
-            font-size: 0.9em;
-        }
-
-        /* --- Modern Scrollbar Styling --- */
-        .scroll-area-container {
-            height: calc(100vh - 250px);
-            /* Più spazio verticale */
-            overflow-y: auto;
-            padding-right: 10px;
-            scrollbar-width: thin;
-            scrollbar-color: var(--border) transparent;
-        }
-
-        .scroll-area-container::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .scroll-area-container::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .scroll-area-container::-webkit-scrollbar-thumb {
-            background-color: var(--border);
-            border-radius: 10px;
-        }
-
-        .scroll-area-container::-webkit-scrollbar-thumb:hover {
-            background-color: var(--accent);
-        }
-
-        .history-list {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .history-list .category-item {
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: unset !important;
-            margin: 0 !important;
-            flex-direction: row !important;
-        }
-
-        input[type="number"],
-        textarea,
-        select {
-            width: 100%;
-            background: #2c2c2c;
-            border: 1px solid var(--border);
-            color: var(--text-light);
-            padding: 10px;
-            border-radius: 6px;
-            font-family: inherit;
-            box-sizing: border-box;
-        }
-
-        input:focus,
-        textarea:focus {
-            outline: none;
-            border-color: var(--accent);
-            box-shadow: 0 0 5px rgba(0, 255, 204, 0.3);
-        }
-
-        .toggle-group {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: rgba(255, 255, 255, 0.03);
-            padding: 12px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-        }
-
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 44px;
-            height: 22px;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #444;
-            transition: .4s;
-            border-radius: 34px;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 14px;
-            width: 14px;
-            left: 4px;
-            bottom: 4px;
-            background-color: white;
-            transition: .4s;
-            border-radius: 50%;
-        }
-
-        input:checked+.slider {
-            background-color: var(--accent);
-        }
-
-        input:checked+.slider:before {
-            transform: translateX(22px);
-        }
-
-        /* --- Keywords Tags --- */
-        .keyword-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
-        .keyword-tag {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border);
-            color: var(--text-light);
-            padding: 6px 12px;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.9em;
-            transition: all 0.2s;
-        }
-
-        .keyword-tag:hover {
-            border-color: #ff4444;
-            background: rgba(255, 68, 68, 0.05);
-        }
-
-        .keyword-tag .remove {
-            cursor: pointer;
-            font-size: 1.1em;
-            color: var(--text-muted);
-            transition: color 0.2s;
-        }
-
-        .keyword-tag .remove:hover {
-            color: #ff4444;
-        }
-
-        .keyword-add-row {
-            display: flex;
-            gap: 10px;
-        }
-
-        .hidden-auth {
-            display: none !important;
-        }
-
-        /* --- Mobile Responsive --- */
-        @media (max-width: 768px) {
-            body {
-                padding: 10px;
-                font-size: 14px;
-            }
-
-            nav {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 15px;
-                padding: 15px 10px;
-            }
-
-            .nav-links {
-                flex-wrap: wrap;
-                width: 100%;
-                justify-content: flex-start;
-                gap: 8px;
-            }
-
-            .nav-link {
-                padding: 6px 12px;
-                font-size: 0.9em;
-            }
-
-            .search-controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .search-grid,
-            .settings-grid,
-            .grid-header {
-                grid-template-columns: 1fr;
-            }
-
-            .category-item {
-                min-width: 260px;
-                max-width: 280px;
-            }
-
-            .modal-container {
-                width: 95%;
-                margin: 0 auto;
-                max-height: 90vh;
-            }
-
-            .modal-body {
-                padding: 15px;
-            }
-
-            .bar-label {
-                width: 120px;
-                min-width: 100px;
-                font-size: 0.8em;
-                white-space: normal;
-                /* Allow text to wrap instead of overflowing */
-                word-wrap: break-word;
-            }
-
-            .bar-value {
-                min-width: 60px;
-                font-size: 0.8em;
-            }
-
-            th,
-            td {
-                padding: 8px 10px;
-                font-size: 0.85em;
-            }
-
-            /* Fix long urls or words escaping containers */
-            .desc-box,
-            .reasoning-box,
-            a,
-            .metric {
-                word-wrap: break-word;
-                overflow-wrap: break-word;
-                word-break: break-word;
-            }
-
-            .table-responsive {
-                width: 100%;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-            }
-
-            .card {
-                padding: 15px;
-            }
-        }
-    .evaluating-card { opacity: 0.6; filter: grayscale(30%); background-color: #f8f9fa; transition: all 0.3s ease; } </style>
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
 
     <!-- Firebase JS SDK (v10 modular) -->
     <script type="module">
@@ -929,7 +498,7 @@
 
                 const authBtn = document.getElementById('auth-btn');
                 if (authBtn) {
-                    authBtn.textContent = user ? '🔓 Logout' : '🔒 Login';
+                    authBtn.textContent = user ? 'Logout' : 'Login';
                 }
 
                 document.querySelectorAll('.admin-only').forEach(el => {
@@ -962,42 +531,34 @@
 <body>
 
     <!-- Login Modal -->
-    <div id="login-modal"
-        style="display:flex; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center;">
-        <div
-            style="background:#1c1c1c; border:1px solid #333; border-radius:8px; padding:40px; width:100%; max-width:380px;">
-            <h3 style="color:#00ffcc; margin-top:0;">Login</h3>
-            <div style="margin-bottom:15px;">
-                <label style="display:block; color:#888; font-size:0.9em; margin-bottom:6px;">Email</label>
-                <input type="email" id="login-email" onkeydown="if(event.key==='Enter') doLogin()"
-                    style="width:100%; background:#2c2c2c; border:1px solid #333; color:#fff; padding:10px; border-radius:6px; box-sizing:border-box;">
+    <div id="login-modal" style="display:flex;">
+        <div class="login-box">
+            <h1>Job Radar</h1>
+            <div class="form-group">
+                <label for="login-email">Email</label>
+                <input type="email" id="login-email" onkeydown="if(event.key==='Enter') doLogin()">
             </div>
-            <div style="margin-bottom:20px;">
-                <label style="display:block; color:#888; font-size:0.9em; margin-bottom:6px;">Password</label>
+            <div class="form-group">
+                <label for="login-password">Password</label>
                 <div style="position:relative;">
-                    <input type="password" id="login-password" onkeydown="if(event.key==='Enter') doLogin()"
-                        style="width:100%; background:#2c2c2c; border:1px solid #333; color:#fff; padding:10px 45px 10px 10px; border-radius:6px; box-sizing:border-box;">
-                    <button type="button" id="toggle-pw-btn" onclick="const p=document.getElementById('login-password'); if(p){ const isPw=p.type==='password'; p.type=isPw?'text':'password'; this.textContent=isPw?'👁️':'😉'; }" title="Mostra/Nascondi password"
-                        style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#888; cursor:pointer; font-size:1.2em; padding:4px; line-height:1; z-index:10; user-select:none;">
-                        😉
-                    </button>
+                    <input type="password" id="login-password" onkeydown="if(event.key==='Enter') doLogin()" style="padding-right:76px;">
+                    <button type="button" id="toggle-pw-btn" onclick="const p=document.getElementById('login-password'); if(p){ const isPw=p.type==='password'; p.type=isPw?'text':'password'; this.textContent=isPw?'Nascondi':'Mostra'; }" title="Mostra/Nascondi password"
+                        style="position:absolute; right:4px; top:4px; min-height:0; height:calc(100% - 8px); padding:0 10px; font-size:12px; border-radius:9px;">Mostra</button>
                 </div>
             </div>
-            <div id="login-error" style="color:#ff4444; font-size:0.85em; margin-bottom:15px; display:none; word-break:break-word;"></div>
-            <div style="display:flex; gap:10px;">
-                <button type="button" id="login-submit-btn" onclick="doLogin()"
-                    style="flex:1; background:#00ffcc; color:#0f0f0f; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">Accedi</button>
-                <button type="button" onclick="document.getElementById('login-modal').style.display='none'"
-                    style="background:transparent; color:#888; border:1px solid #333; padding:10px 15px; border-radius:6px; cursor:pointer;">Annulla</button>
+            <div id="login-error" class="error" style="margin-bottom:15px; display:none; overflow-wrap:anywhere;"></div>
+            <div style="display:flex; gap:8px;">
+                <button type="button" id="login-submit-btn" class="primary" onclick="doLogin()" style="flex:1; min-height:44px;">Accedi</button>
+                <button type="button" onclick="document.getElementById('login-modal').style.display='none'" style="min-height:44px;">Annulla</button>
             </div>
         </div>
     </div>
 
     <div id="app">
-        <div style="display:flex; height: 100vh; align-items:center; justify-content:center; flex-direction:column;">
-            <h2 style="color:var(--accent);">Area Riservata</h2>
-            <p style="color:var(--text-muted);">Devi effettuare il login per visualizzare la dashboard.</p>
-            <button onclick="toggleAuth()" style="background:var(--accent); color:var(--bg-main); border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:20px;">Vai al Login</button>
+        <div class="gate">
+            <h1>Job Radar</h1>
+            <div class="muted">Devi effettuare il login per visualizzare la dashboard.</div>
+            <button class="primary" onclick="toggleAuth()">Vai al Login</button>
         </div>
     </div>
 
@@ -1006,7 +567,7 @@
         // DATA PLACEHOLDER
         // ==========================================
         let appData = {};
-        window.evalState = window.evalState || { active: false, text: '🔄 Valuta Selezionati', docs: new Set() };
+        window.evalState = window.evalState || { active: false, text: 'Valuta Selezionati', docs: new Set() };
 
         // ==========================================
         // MOCK DATA FOR LOCAL TESTING
@@ -1216,7 +777,7 @@
 
             } catch (e) {
                 console.error(e);
-                appDiv.innerHTML = `<div style="text-align:center; padding: 50px; color: var(--score-bad);"><h2>Errore di connessione a Firestore</h2><p>${e.message}</p></div>`;
+                appDiv.innerHTML = `<div class="empty error"><h2>Errore di connessione a Firestore</h2><p>${e.message}</p></div>`;
             }
         }
 
@@ -1239,10 +800,10 @@
             if (!window.currentUser) {
                 if (modal) modal.style.display = 'flex';
                 app.innerHTML = `
-                    <div style="display:flex; height: 100vh; align-items:center; justify-content:center; flex-direction:column;">
-                        <h2 style="color:var(--accent);">Area Riservata</h2>
-                        <p style="color:var(--text-muted);">Inserisci le tue credenziali nel modulo per accedere alla dashboard.</p>
-                        <button onclick="toggleAuth()" style="background:var(--accent); color:var(--bg-main); border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:20px;">🔒 Apri Login</button>
+                    <div class="gate">
+                        <h1>Job Radar</h1>
+                        <div class="muted">Inserisci le tue credenziali nel modulo per accedere alla dashboard.</div>
+                        <button class="primary" onclick="toggleAuth()">Apri Login</button>
                     </div>
                 `;
                 return;
@@ -1251,46 +812,34 @@
             if (modal) modal.style.display = 'none';
             try {
             app.innerHTML = `
-                <nav>
-                    <div class="nav-links">
-                        <div class="nav-link ${currentView === 'jobs' ? 'active' : ''}" onclick="setView('jobs')">📊 Jobs</div>
-                        <div class="nav-link ${currentView === 'dashboard' ? 'active' : ''}" onclick="setView('dashboard')">📜 Dashboard</div>
-                        <div class="nav-link ${currentView === 'settings' ? 'active' : ''}" onclick="setView('settings')">⚙️ Configurazione</div>
+                <header class="top">
+                    <h1>Job Radar</h1>
+                    <div class="who">
+                        ${window.currentUser ? `<small class="email">${window.currentUser.email || 'Utente'}</small>` : ''}
+                        <span class="bot"><i class="${botStatus}"></i>BOT: ${botStatus.toUpperCase()}</span>
+                        <button id="auth-btn" onclick="toggleAuth()">${window.currentUser ? 'Logout' : 'Login'}</button>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 20px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            ${window.currentUser ? `<span style="font-size: 0.85em; color: var(--text-muted); display: flex; align-items: center; gap: 4px;">👤 ${window.currentUser.email || 'Utente'}</span>` : ''}
-                            <button id="auth-btn" onclick="toggleAuth()" style="background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 0.9em;">
-                                ${window.currentUser ? '🔓 Logout' : '🔒 Login'}
-                            </button>
-                        </div>
-
+                </header>
+                <div class="bar-top">
+                    <nav>
+                        <div class="nav-link ${currentView === 'jobs' ? 'active' : ''}" onclick="setView('jobs')">Jobs</div>
+                        <div class="nav-link ${currentView === 'dashboard' ? 'active' : ''}" onclick="setView('dashboard')">Dashboard</div>
+                        <div class="nav-link ${currentView === 'settings' ? 'active' : ''}" onclick="setView('settings')">Configurazione</div>
+                    </nav>
+                    <div class="actions">
                         <span class="admin-only ${window.currentUser ? '' : 'hidden-auth'}">
-                            <button onclick="openManualEvalModal()" style="background: rgba(0,255,204,0.1); color: var(--accent); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 0.9em; display: flex; align-items: center; gap: 5px;">
-                                ✍️ Sandbox
-                            </button>
+                            <button onclick="openManualEvalModal()">Sandbox</button>
                         </span>
-
-                        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.85em; color: var(--text-muted); background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);">
-                            <div style="width: 8px; height: 8px; border-radius: 50%; background: ${botStatus === 'running' ? '#ffaa00' : (botStatus === 'pending' ? '#00ccff' : (botStatus === 'stopping' ? '#ff4444' : '#00ffcc'))}; box-shadow: 0 0 8px ${botStatus === 'running' ? '#ffaa00' : (botStatus === 'pending' ? '#00ccff' : (botStatus === 'stopping' ? '#ff4444' : '#00ffcc'))};"></div>
-                            <span style="letter-spacing: 0.5px;">BOT: ${botStatus.toUpperCase()}</span>
-                        </div>
+                        <button onclick="loadDataFromFirestore()">Aggiorna Dati</button>
                         <span class="admin-only ${window.currentUser ? '' : 'hidden-auth'}">
                             ${(botStatus === 'running' || botStatus === 'pending') ? `
-                                <button onclick="stopSearch()" style="background: transparent; color: #ff4444; border: 1px solid #ff4444; padding: 8px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(255,68,68,0.1)'" onmouseout="this.style.background='transparent'">
-                                    🛑 STOP RICERCA
-                                </button>
+                                <button class="danger" onclick="stopSearch()">Stop ricerca</button>
                             ` : `
-                                <button onclick="startNewSearch()" style="background: var(--accent); color: var(--bg-main); border: none; padding: 8px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: transform 0.2s; display: flex; align-items: center; gap: 8px;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-                                    🚀 AVVIA RICERCA
-                                </button>
+                                <button class="primary" onclick="startNewSearch()">Avvia ricerca</button>
                             `}
                         </span>
-                        <button onclick="loadDataFromFirestore()" style="background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 0.9em; display: flex; align-items: center; gap: 5px;">
-                            🔄 Aggiorna Dati
-                        </button>
                     </div>
-                </nav>
+                </div>
                 <div id="view-content">
                 <div id="view-content">
                     ${currentView === 'jobs' ? renderJobsView() : (currentView === 'dashboard' ? renderDashboard() : renderSettings())}
@@ -1311,12 +860,12 @@
             } catch (renderErr) {
                 console.error("Render error:", renderErr);
                 app.innerHTML = `
-                    <div style="text-align:center; padding: 50px;">
-                        <h2 style="color: var(--accent);">Dashboard</h2>
-                        <p style="color: var(--score-bad);">Errore di rendering: ${renderErr.message}</p>
-                        <pre style="color: #ff8888; text-align:left; max-width:600px; margin:20px auto; font-size:0.8em; overflow:auto; background:#1a1a1a; padding:15px; border-radius:8px;">${renderErr.stack || renderErr}</pre>
-                        <button onclick="loadDataFromFirestore()" style="background:var(--accent); color:var(--bg-main); border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:20px;">🔄 Riprova</button>
-                        <button onclick="toggleAuth()" style="background:transparent; color:var(--accent); border:1px solid var(--accent); padding:10px 20px; border-radius:6px; cursor:pointer; margin-top:10px; margin-left:10px;">🔓 Logout</button>
+                    <div class="empty">
+                        <h2>Dashboard</h2>
+                        <p class="error">Errore di rendering: ${renderErr.message}</p>
+                        <pre class="reasoning-box" style="text-align:left; max-width:600px; margin:20px auto; font-size:12px; overflow:auto;">${renderErr.stack || renderErr}</pre>
+                        <button class="primary" onclick="loadDataFromFirestore()">Riprova</button>
+                        <button onclick="toggleAuth()">Logout</button>
                     </div>
                 `;
             }
@@ -1333,22 +882,20 @@
                 ${renderHeader()}
                 ${renderKeywordMap()}
                 ${renderCategorie()}
-                <div class="card" style="border-left: 4px solid var(--accent); margin-bottom: 30px; margin-top: 20px;">
-                    <h2 style="color: var(--accent); margin-bottom: 10px;">Monitoraggio Ricerche</h2>
-                    <p style="color: var(--text-muted); font-size: 0.9em;">
-                        Visualizza l'andamento delle ricerche in tempo reale e lo storico delle sessioni passate.
-                    </p>
+                <div class="section-head">
+                    <div>
+                        <h2>Monitoraggio Ricerche</h2>
+                        <small>Visualizza l'andamento delle ricerche in tempo reale e lo storico delle sessioni passate.</small>
+                    </div>
                 </div>
-                
+
                 ${botStatus === 'running' ? `
-                    <div class="card" style="background: rgba(0,255,204,0.05); border: 1px solid var(--accent); margin-bottom: 30px; animation: fadeIn 0.5s;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <h3 style="margin: 0; color: var(--accent);">📡 Ricerca in corso...</h3>
-                                <div style="font-size: 1.5em; font-weight: bold; margin-top: 10px;">${currentQuery || 'Inizializzazione...'}</div>
-                            </div>
-                            <div class="metric" style="color: var(--accent);">RUNNING</div>
+                    <div class="card running row-between">
+                        <div>
+                            <small>Ricerca in corso...</small>
+                            <div class="big">${currentQuery || 'Inizializzazione...'}</div>
                         </div>
+                        <div class="metric" style="color: var(--warn);">RUNNING</div>
                     </div>
                 ` : ''}
 
@@ -1577,91 +1124,70 @@
                     const budget = (a.budget_dollars != null ? a.budget_dollars : maxJobs * 0.002).toFixed(2);
 
                     const isEnabled = a.enabled !== false && used < maxJobs;
-                    const statusIcon = isEnabled ? '✅' : '⛔';
-                    const opacity = isEnabled ? '1' : '0.6';
+                    const statusIcon = isEnabled ? 'Attivo' : 'Esaurito';
 
                     let resetText = '';
                     if (a.next_reset_date) {
                         const dateObj = new Date(a.next_reset_date);
                         const formattedDate = dateObj.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                        resetText = `<span style="color:var(--text-muted); font-size: 0.85em; margin-left: 10px;">(Resetta il ${formattedDate})</span>`;
+                        resetText = `<small>(Resetta il ${formattedDate})</small>`;
                     }
 
                     const accountName = a.label || `Account #${a.id}`;
 
                     return `
-                        <div style="display: flex; align-items: center; margin-bottom: 12px; opacity: ${opacity};">
-                            <div style="width: 100px; font-weight: 500; color: var(--text-light);">${accountName}</div>
-                            <div style="flex-grow: 1; background: rgba(0,0,0,0.3); height: 16px; border-radius: 8px; margin: 0 15px; overflow: hidden; border: 1px solid var(--border);">
-                                <div style="height: 100%; width: ${pct}%; background: ${barColor}; transition: width 0.3s ease;"></div>
-                            </div>
-                            <div style="width: 250px; text-align: right; font-family: monospace; font-size: 0.9em; color: var(--text-muted);">
-                                ${used}/${maxJobs} jobs <span style="color:var(--text-light); margin-left: 5px;">$${cost}</span>
-                                ${resetText}
-                            </div>
-                            <div style="width: 30px; text-align: right;" title="${isEnabled ? 'Attivo' : 'Esaurito/Disabilitato'}">${statusIcon}</div>
+                        <div class="usage-row ${isEnabled ? '' : 'off'}">
+                            <div>${accountName}</div>
+                            <div class="bar-track"><div class="bar-fill" style="width: ${pct}%; background: ${barColor};"></div></div>
+                            <div class="usage-num">${used}/${maxJobs} jobs · <b>$${cost}</b> ${resetText}</div>
+                            <div class="usage-state ${isEnabled ? 'on' : ''}" title="${isEnabled ? 'Attivo' : 'Esaurito/Disabilitato'}">${statusIcon}</div>
                         </div>
                     `;
                 }).join('');
 
                 apifyUsageHtml = `
-                    <div class="card" style="border-left: 4px solid #00ccff; margin-bottom: 30px;">
-                        <h2 style="color: #00ccff; margin-bottom: 15px;">📊 Utilizzo API Apify</h2>
-                        <div style="background: rgba(0,204,255,0.05); padding: 20px; border-radius: 8px; border: 1px solid rgba(0,204,255,0.2);">
-                            ${accountsHtml}
-                            <hr style="border-top: 1px dashed rgba(0,204,255,0.3); margin: 20px 0;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; font-weight: bold;">
-                                <span>Totale Rete Pool (${accounts.length} Account):</span>
-                                <div style="font-family: monospace; font-size: 1.1em; color: #00ccff;">
-                                    ${totalJobs} / ${maxBudgetJobs} jobs 
-                                    <span style="color: var(--text-light); margin-left: 15px;">$${totalCost} / $${totalBudget}</span>
-                                </div>
-                            </div>
+                    <div class="card">
+                        <h2 style="margin-bottom: 10px;">Utilizzo API Apify</h2>
+                        <div>${accountsHtml}</div>
+                        <div class="row-between foot">
+                            <span>Totale Rete Pool (${accounts.length} Account)</span>
+                            <span>${totalJobs} / ${maxBudgetJobs} jobs · <b>$${totalCost} / $${totalBudget}</b></span>
                         </div>
                     </div>
                 `;
             } else {
                 // Fallback quando il database non ha ancora il documento apify_usage
                 apifyUsageHtml = `
-                    <div class="card" style="border-left: 4px solid #00ccff; margin-bottom: 30px;">
-                        <h2 style="color: #00ccff; margin-bottom: 15px;">📊 Utilizzo API Apify</h2>
-                        <div style="background: rgba(0,204,255,0.05); padding: 20px; border-radius: 8px; border: 1px solid rgba(0,204,255,0.2); text-align: center; color: var(--text-muted);">
-                            <i>Nessun dato di utilizzo API disponibile al momento.<br>Il database verrà inizializzato automaticamente non appena verrà avviata la prossima ricerca.</i>
-                        </div>
+                    <div class="card">
+                        <h2 style="margin-bottom: 10px;">Utilizzo API Apify</h2>
+                        <div class="muted">Nessun dato di utilizzo API disponibile al momento.<br>Il database verrà inizializzato automaticamente non appena verrà avviata la prossima ricerca.</div>
                     </div>
                 `;
             }
             const sessionCardHtml = `
-                <div class="card" style="border-left: 4px solid #ff007f; margin-bottom: 30px;">
-                    <h2 style="color: #ff007f; margin-bottom: 10px;">🔐 Account Dashboard & Sessione</h2>
-                    <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,0,127,0.05); padding: 15px 20px; border-radius: 8px; border: 1px solid rgba(255,0,127,0.2); flex-wrap: wrap; gap: 15px;">
-                        <div>
-                            <div style="font-size: 0.95em; color: var(--text-light);">Account attualmente collegato:</div>
-                            <div style="font-size: 1.1em; font-weight: bold; color: var(--accent); margin-top: 4px;">👤 ${window.currentUser ? (window.currentUser.email || 'Utente collegato') : 'Nessun account'}</div>
-                        </div>
-                        <div>
-                            <button onclick="toggleAuth()" style="background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid #ff4444; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.2s;">
-                                🔓 Disconnetti (Logout)
-                            </button>
-                        </div>
+                <div class="card row-between">
+                    <div>
+                        <small>Account attualmente collegato</small>
+                        <h3>${window.currentUser ? (window.currentUser.email || 'Utente collegato') : 'Nessun account'}</h3>
                     </div>
+                    <button class="danger" onclick="toggleAuth()">Disconnetti (Logout)</button>
                 </div>
             `;
 
             return `
                 ${sessionCardHtml}
                 ${apifyUsageHtml}
-                <div class="card" style="border-left: 4px solid var(--accent);">
-                    <h2 style="color: var(--accent); margin-bottom: 10px;">Configurazione Scraper</h2>
-                    <p style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 25px;">
+                <div class="card">
+                    <h2>Configurazione Scraper</h2>
+                    <p class="muted" style="margin: 6px 0 0;">
                         Questi parametri sovrascrivono il file <code>config.yaml</code> locale durante l'esecuzione del bot.
                     </p>
 
                     <div class="settings-grid">
                         <!-- Colonna 1: Preferenze e Scraper Core -->
                         <div class="settings-column">
-                            <h3>🔍 Ricerca & Scraper</h3>
-                            <div class="card" style="background: rgba(0,0,0,0.2);">
+                            <h3>Ricerca & Scraper</h3>
+                            <div>
                                 <div class="form-group">
                                     <label>Location (LinkedIn)</label>
                                     <input type="text" id="cfg-location" value="${pref.location || 'Milan, Lombardy, Italy'}">
@@ -1670,7 +1196,7 @@
                                     <label>Lingua</label>
                                     <input type="text" id="cfg-language" value="${pref.language || 'Italian'}">
                                 </div>
-                                <div class="search-grid" style="grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div class="search-grid">
                                     <div class="form-group">
                                         <label>Lavori Target (Totali)</label>
                                         <input type="number" id="cfg-jobs-target" value="${scrap.jobs_target || 100}">
@@ -1698,12 +1224,12 @@
 
                         <!-- Colonna 2: Filtri e AI -->
                         <div class="settings-column">
-                            <h3>🤖 AI & Filtri</h3>
-                            <div class="card" style="background: rgba(0,0,0,0.2);">
+                            <h3>AI & Filtri</h3>
+                            <div>
                                 <div class="form-group">
                                     <label>Min Fit Score (0-100)</label>
-                                    <input type="range" id="cfg-min-fit" min="0" max="100" value="${eval_.min_fit_score || 75}" style="width: 100%; accent-color: var(--accent);">
-                                    <div style="text-align: right; color: var(--accent); font-weight: bold; margin-top: 5px;">
+                                    <input type="range" id="cfg-min-fit" min="0" max="100" value="${eval_.min_fit_score || 75}">
+                                    <div class="range-val">
                                         <span id="cfg-min-fit-val">${eval_.min_fit_score || 75}</span>/100
                                     </div>
                                 </div>
@@ -1738,68 +1264,58 @@
 
                         <!-- Colonna 3: Core Keywords & Outreach -->
                         <div class="settings-column">
-                            <h3>💎 Core Keywords</h3>
-                            <div class="card" style="background: rgba(0,0,0,0.2);">
+                            <h3>Core Keywords</h3>
+                            <div>
                                 <div class="form-group">
                                     <label>Keywords fisse testate ad ogni esecuzione</label>
                                     
-                                    <div class="keyword-list" style="margin-top: 10px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr; gap: 8px;">
+                                    <div class="keyword-list">
                                         ${(scrap.core_keywords || []).map((k, i) => `
-                                            <div class="keyword-tag" style="justify-content: space-between; background: #252525;">
-                                                <span style="font-weight: 500;">${k}</span>
-                                                <span class="remove" onclick="removeKeyword(${i})" title="Elimina keyword">🗑️</span>
+                                            <div class="keyword-tag">
+                                                <span>${k}</span>
+                                                <span class="remove" onclick="removeKeyword(${i})" title="Elimina keyword">&times;</span>
                                             </div>
                                         `).join('')}
-                                        ${!(scrap.core_keywords && scrap.core_keywords.length) ? '<div style="color: var(--text-muted); font-style: italic; font-size: 0.85em;">Nessuna keyword impostata.</div>' : ''}
+                                        ${!(scrap.core_keywords && scrap.core_keywords.length) ? '<div class="muted">Nessuna keyword impostata.</div>' : ''}
                                     </div>
 
                                     <div class="keyword-add-row">
                                         <input type="text" id="new-keyword-input" placeholder="Aggiungi keyword..." onkeypress="if(event.key==='Enter') addKeyword()">
-                                        <button onclick="addKeyword()" style="background: var(--accent); color: var(--bg-main); border: none; font-size: 1.2em; width: 45px;">+</button>
+                                        <button class="primary" onclick="addKeyword()" title="Aggiungi keyword">+</button>
                                     </div>
                                 </div>
                             </div>
 
-                            <hr style="border-top: 1px dashed var(--border); margin: 25px 0;">
-                            <h3>🤖 Gemini API</h3>
+                            <h3>Gemini API</h3>
                             <div class="form-group">
                                 <label>Gemini API Key</label>
-                                <p style="color: var(--text-muted); font-size: 0.8em; margin-bottom: 8px;">Chiave per valutare i job (condivisa nel database Firestore tra tutti gli account).</p>
-                                <input type="password" id="cfg-gemini-api-key" placeholder="AIzaSy..." style="font-family: monospace;" value="${window.getGeminiApiKey()}">
+                                <p>Chiave per valutare i job (condivisa nel database Firestore tra tutti gli account).</p>
+                                <input type="password" id="cfg-gemini-api-key" placeholder="AIzaSy..." value="${window.getGeminiApiKey()}">
                             </div>
 
-                            <hr style="border-top: 1px dashed var(--border); margin: 25px 0;">
-                            <h3>🔑 GitHub Actions</h3>
+                            <h3>GitHub Actions</h3>
                             <div class="form-group">
                                 <label>GitHub Personal Access Token</label>
-                                <p style="color: var(--text-muted); font-size: 0.8em; margin-bottom: 8px;">Serve per avviare la ricerca dalla dashboard. Crea un <a href="https://github.com/settings/tokens?type=beta" target="_blank" style="color: var(--accent);">Fine-grained PAT</a> con permesso <code>Actions: Read and Write</code> su questo repo.</p>
-                                <input type="password" id="cfg-github-pat" value="${(cfg.github && cfg.github.pat) || ''}" placeholder="github_pat_..." style="font-family: monospace;">
+                                <p>Serve per avviare la ricerca dalla dashboard. Crea un <a href="https://github.com/settings/tokens?type=beta" target="_blank">Fine-grained PAT</a> con permesso <code>Actions: Read and Write</code> su questo repo.</p>
+                                <input type="password" id="cfg-github-pat" value="${(cfg.github && cfg.github.pat) || ''}" placeholder="github_pat_...">
                             </div>
                         </div>
                     </div>
 
-                    <div class="admin-only ${window.currentUser ? '' : 'hidden-auth'}" style="margin-top: 30px; display: flex; justify-content: space-between; align-items: center;">
-                        <button onclick="resetToFactory()" style="background: transparent; color: #ff4444; border: 1px solid #ff4444; padding: 10px 20px;">
-                            🔄 RESET AI VALORI LOCALI
-                        </button>
-                        <button id="btn-save-settings" onclick="saveSettings()" style="padding: 12px 40px; font-size: 1.1em; font-weight: bold; background: var(--accent); color: var(--bg-main);">
-                            💾 SALVA CONFIGURAZIONE
-                        </button>
-                    </div>
+                    <div class="admin-only ${window.currentUser ? '' : 'hidden-auth'}" style="margin-top: 10px;"><div class="row-between">
+                        <button class="danger" onclick="resetToFactory()">Reset ai valori locali</button>
+                        <button id="btn-save-settings" class="primary" onclick="saveSettings()">Salva configurazione</button>
+                    </div></div>
                 </div>
 
-                <div class="card" style="border-left: 4px solid #a78bfa; margin-top: 30px;">
-                    <h2 style="color: #a78bfa; margin-bottom: 10px;">👤 Profilo Candidato</h2>
-                    <div class="form-group">
-                        <div id="cfg-profile-editor" style="background: #1a1a2e; text-align: left; border-radius: 8px; overflow: hidden; border: 1px solid #a78bfa33; min-height: 500px;"></div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-                            <span style="color: var(--text-muted); font-size: 0.8em;">Formato: Markdown (WYSIWYG)</span>
+                <div class="card">
+                    <h2>Profilo Candidato</h2>
+                    <div id="cfg-profile-editor"></div>
+                    <div class="row-between" style="margin-top: 12px;">
+                        <small>Formato: Markdown (WYSIWYG)</small>
+                        <div class="admin-only ${window.currentUser ? '' : 'hidden-auth'}">
+                            <button id="btn-save-profile" class="primary" onclick="saveProfile()">Salva profilo</button>
                         </div>
-                    </div>
-                    <div class="admin-only ${window.currentUser ? '' : 'hidden-auth'}" style="margin-top: 20px; display: flex; justify-content: flex-end;">
-                        <button id="btn-save-profile" onclick="saveProfile()" style="padding: 12px 40px; font-size: 1.1em; font-weight: bold; background: #a78bfa; color: #0f0f0f; border: none; border-radius: 6px; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-                            💾 SALVA PROFILO
-                        </button>
                     </div>
                 </div>
             `;
@@ -1819,7 +1335,7 @@
                 // Fallback: la libreria editor non si e' caricata (CDN bloccata o irraggiungibile). Uso un campo di testo semplice (markdown).
                 const ta = document.createElement('textarea');
                 ta.value = appData.profile || '';
-                ta.style.cssText = 'width:100%;height:500px;background:#111;color:#e5e5e5;border:1px solid #333;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;box-sizing:border-box;';
+                ta.style.cssText = 'display:block;height:500px;border:0;border-radius:0;font-family:ui-monospace,monospace;font-size:13px;';
                 editorEl.appendChild(ta);
                 window.profileEditor = { getMarkdown: () => ta.value };
             } else if (editorEl) {
@@ -1849,20 +1365,10 @@
             const displayExId = formatDate(exId);
 
             return `
-        <h2>Overview</h2>
         <div class="grid-header">
-            <div class="card">
-                <div style="color: var(--text-muted); margin-bottom: 5px;">Ultima run</div>
-                <div class="metric" style="font-size: 1em;">${displayExId}</div>
-            </div>
-            <div class="card">
-                <div style="color: var(--text-muted); margin-bottom: 5px;">Total Jobs (Useful/Found)</div>
-                <div class="metric">${totalUseful} / ${totalFound}</div>
-            </div>
-            <div class="card">
-                <div style="color: var(--text-muted); margin-bottom: 5px;">Tier A/B Jobs</div>
-                <div class="metric" style="color: #00ffcc;">${tierJobsCount}</div>
-            </div>
+            <div class="card"><small>Ultima run</small><div class="metric">${displayExId}</div></div>
+            <div class="card"><small>Total Jobs (Useful/Found)</small><div class="metric">${totalUseful} / ${totalFound}</div></div>
+            <div class="card"><small>Tier A/B Jobs</small><div class="metric" style="color: var(--up);">${tierJobsCount}</div></div>
         </div>
     `;
         }
@@ -1936,16 +1442,16 @@
             }).join('');
 
             return `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <h2 style="margin: 0;">Migliori Keyword</h2>
-            <select onchange="window.changeKeywordFilter(this.value)" style="font-size: 0.85em; padding: 4px 8px; border-radius: 4px; background: var(--surface); color: var(--text-light); border: 1px solid var(--border);">
+        <div class="section-head">
+            <h2>Migliori Keyword</h2>
+            <select onchange="window.changeKeywordFilter(this.value)">
                 <option value="useful" ${keywordFilterMode === 'useful' ? 'selected' : ''}>Solo utili (>0)</option>
                 <option value="top5" ${keywordFilterMode === 'top5' ? 'selected' : ''}>Migliori 5</option>
                 <option value="all" ${keywordFilterMode === 'all' ? 'selected' : ''}>Tutte le keyword</option>
             </select>
         </div>
         <div class="card">
-            ${bars || '<div style="color: var(--text-muted); padding: 10px;">Nessuna keyword con risultati utili trovata.</div>'}
+            ${bars || '<div class="muted">Nessuna keyword con risultati utili trovata.</div>'}
         </div>
     `;
         }
@@ -1987,25 +1493,22 @@
             const html = paginatedSearches.map(s => getSearchCardHtml(s)).join('');
 
             return `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; margin-bottom: 15px;">
-            <h2 style="margin: 0;">Cronologia Ricerche</h2>
-            <button onclick="toggleSearchSort()" title="Cambia ordinamento" style="font-size: 0.85em; padding: 6px 12px;">
+        <div class="section-head">
+            <h2>Cronologia Ricerche</h2>
+            <button onclick="toggleSearchSort()" title="Cambia ordinamento">
                 Ordina per: ${searchSortOrder === 'chronological' ? 'Data' : '% Useful'}
             </button>
         </div>
-        <div class="history-list">
+        <div class="card history-list">
             ${html}
         </div>
-        
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <button class="btn-history-page" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''} style="padding: 6px 12px; background: var(--bg-hover); color: var(--text-light); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; ${state.page <= 1 ? 'opacity: 0.5' : ''}">&laquo; Prec</button>
+        <div class="row-between">
+            <div class="inline">
+                <button class="btn-history-page" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>&laquo; Prec</button>
                 <span>Pagina <strong>${state.page}</strong> di ${totalPages}</span>
-                <button class="btn-history-page" data-page="${state.page + 1}" ${state.page >= totalPages ? 'disabled' : ''} style="padding: 6px 12px; background: var(--bg-hover); color: var(--text-light); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; ${state.page >= totalPages ? 'opacity: 0.5' : ''}">Succ &raquo;</button>
+                <button class="btn-history-page" data-page="${state.page + 1}" ${state.page >= totalPages ? 'disabled' : ''}>Succ &raquo;</button>
             </div>
-            <div>
-                <span class="metric" style="font-size: 1.1em;">${totalItems}</span> <span style="color: var(--text-muted); font-size: 0.9em;">ricerche totali</span>
-            </div>
+            <div><span class="metric">${totalItems}</span> <span class="muted">ricerche totali</span></div>
         </div>
     `;
         }
@@ -2015,7 +1518,7 @@
             const badgeClass = s.fruitful ? 'fruitful' : 'unfruitful';
             const badgeText = s.fruitful ? 'Fruitful' : 'Unfruitful';
             const avgFitValue = typeof s.avg_fit_score === 'number' ? s.avg_fit_score : (typeof s.avg_fit === 'number' ? s.avg_fit : null);
-            const avgFit = avgFitValue !== null ? avgFitValue.toFixed(1) : '<span style="color: var(--text-muted);">N/A</span>';
+            const avgFit = avgFitValue !== null ? avgFitValue.toFixed(1) : '<span class="muted">N/A</span>';
 
             // Convert ISO datetime to something more readable
             const displayTs = formatDate(s.timestamp);
@@ -2026,47 +1529,27 @@
             let usefulDisplay = `${usefulCount}`;
             if (foundCount > 0) {
                 let pct = Math.round((usefulCount / foundCount) * 100);
-                usefulDisplay += `<span style="font-size: 0.75em; color: var(--text-muted);">(${pct}%)</span>`;
+                usefulDisplay += ` <small>(${pct}%)</small>`;
             }
 
             return `
-        <div class="card category-item" style="padding: 15px 25px; margin-bottom: 12px; border-left: 4px solid ${s.fruitful ? 'var(--score-good)' : 'var(--border)'}; display: flex; align-items: center; gap: 30px; min-height: 80px;">
-            
-            <!-- Sezione 1: Keyword e Badge (Larghezza fissa ma generosa) -->
-            <div style="flex: 0 0 320px;">
-                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 5px;">
-                    <h3 style="margin: 0; font-size: 1.15em; color: var(--text-light); line-height: 1.2;">${s.keyword}</h3>
-                </div>
-                <span class="badge ${badgeClass}" style="font-size: 0.65em; padding: 2px 8px;">${badgeText}</span>
-                <div style="color: var(--text-muted); font-size: 0.8em; font-family: monospace; margin-top: 8px; opacity: 0.7;">
-                    ${displayTs}
-                </div>
+        <div class="history-row">
+            <div>
+                <h3>${s.keyword}</h3>
+                <span class="badge ${badgeClass}">${badgeText}</span>
+                <small>${displayTs}</small>
             </div>
-
-            <!-- Sezione 2: Metriche (Compatte e verticali) -->
-            <div style="display: flex; gap: 35px; align-items: center; flex-shrink: 0; border-left: 1px solid var(--border); padding-left: 30px; padding-right: 30px;">
-                <div style="text-align: center; min-width: 60px;">
-                    <div style="color: var(--text-muted); font-size: 0.65em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Found</div>
-                    <div class="metric" style="font-size: 1.2em;">${foundCount}</div>
-                </div>
-                <div style="text-align: center; min-width: 70px;">
-                    <div style="color: var(--text-muted); font-size: 0.65em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Useful</div>
-                    <div class="metric" style="font-size: 1.2em; color: var(--accent);">${usefulDisplay}</div>
-                </div>
-                <div style="text-align: center; min-width: 60px;">
-                    <div style="color: var(--text-muted); font-size: 0.65em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Avg Fit</div>
-                    <div class="metric" style="font-size: 1.2em;">${avgFit}</div>
-                </div>
+            <div class="stats">
+                <div><small>Found</small><span class="metric">${foundCount}</span></div>
+                <div><small>Useful</small><span class="metric">${usefulDisplay}</span></div>
+                <div><small>Avg Fit</small><span class="metric">${avgFit}</span></div>
             </div>
-
-            <!-- Sezione 3: Top Job Titles (SI ESPANDE PER USARE TUTTO LO SPAZIO) -->
-            <div style="flex-grow: 1; border-left: 1px solid var(--border); padding-left: 30px; overflow: hidden;">
-                <div style="color: var(--text-muted); font-size: 0.7em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; opacity: 0.6;">Top Job Titles</div>
-                <div style="font-size: 0.9em; line-height: 1.5; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 8px;" title="${escapeHtml((s.top_titles || []).join(', '))}">
+            <div class="titles-box">
+                <small>Top Job Titles</small>
+                <div class="titles" title="${escapeHtml((s.top_titles || []).join(', '))}">
                     ${(s.top_titles || []).map(t => `<a href="javascript:void(0)" class="top-title-link" data-title="${escapeHtml(t)}" data-exec="${s.execution_id}">${escapeHtml(t)}</a>`).join('')}
                 </div>
             </div>
-
         </div>
     `;
         }
@@ -2099,14 +1582,14 @@
             <div class="card category-item" data-index="${idx}">
                 <div class="category-header">
                     <div>
-                        <h4 style="margin: 0; color: var(--accent);">${c.label}</h4>
-                        <div style="font-size: 0.9em; color: var(--text-muted); margin-top: 5px;">${c.description}</div>
+                        <h4>${c.label}</h4>
+                        <p>${c.description}</p>
                     </div>
-                    <div class="metric" style="align-self: flex-start; margin-left: 15px;">${displayStr}</div>
+                    <div class="metric">${displayStr}</div>
                 </div>
-                <div class="category-body" id="cat-body-${idx}" style="flex-grow: 1; overflow-y: auto; max-height: 250px;">
+                <div class="category-body" id="cat-body-${idx}">
                     <ul class="job-urls">
-                        ${urls.map(u => { const j = appData.job_store[u]; const t = j?.job_data?.title || u; const isUseful = j?.fit_score !== null && j?.fit_score !== undefined && j?.fit_score >= 75; const color = isUseful ? 'var(--score-good)' : '#aaaaaa'; return `<li><a href="${u}" target="_blank" style="color: ${color};">${t}</a></li>`; }).join('')}
+                        ${urls.map(u => { const j = appData.job_store[u]; const t = j?.job_data?.title || u; const isUseful = j?.fit_score !== null && j?.fit_score !== undefined && j?.fit_score >= 75; const color = isUseful ? 'var(--score-good)' : 'var(--text-muted)'; return `<li><a href="${u}" target="_blank" style="color: ${color};">${t}</a></li>`; }).join('')}
                     </ul>
                 </div>
             </div>
@@ -2114,7 +1597,7 @@
             }).join('');
 
             return `
-        <h2>Categorie (create da Gemini)</h2>
+        <div class="section-head"><h2>Categorie (create da Gemini)</h2></div>
         <div class="categories-container">
             ${html}
         </div>
@@ -2122,11 +1605,11 @@
         }
 
         function getScoreHtml(score) {
-            if (score === null || score === undefined) return `<span class="score-grey" style="font-size: 0.9em;">-</span>`;
-            if (score >= 90) return `🏆 <span class="score-green" style="font-weight: bold; font-size: 1.1em; color: #ffd700; text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);">${score}</span>`;
-            if (score >= 80) return `⭐ <span class="score-green" style="font-weight: bold;">${score}</span>`;
-            if (score >= 70) return `✓ <span class="score-orange" style="font-weight: bold; color: #ffaa00;">${score}</span>`;
-            return `❌ <span class="score-red" style="color: #ff4444; font-weight: bold;">${score}</span>`;
+            if (score === null || score === undefined) return `<span class="score score-grey">-</span>`;
+            if (score >= 90) return `<span class="score score-top">${score}</span>`;
+            if (score >= 80) return `<span class="score score-green">${score}</span>`;
+            if (score >= 70) return `<span class="score score-orange">${score}</span>`;
+            return `<span class="score score-red">${score}</span>`;
         }
 
         function escapeHtml(str) {
@@ -2355,136 +1838,119 @@
                 };
 
                 let titleText = escapeHtml(item.title);
-                let titleStyle = "text-decoration: none; border-bottom: 1px dashed var(--text-light); color: var(--text-light); font-weight: bold;";
-                if (j.applied) {
-                    titleStyle = "text-decoration: none; border-bottom: 1px dashed #4caf50; color: #4caf50; font-weight: bold;";
-                }
+                const titleClass = j.applied ? 'job-title applied' : 'job-title';
 
                 return `
             <tr id="job-row-${j._doc_id}" class="job-row ${window.evalState.docs.has(j._doc_id) ? 'evaluating-card' : ''}">
-                <td style="text-align: center;">
+                <td class="c-check">
                     <input type="checkbox" class="job-checkbox" data-docid="${j._doc_id || ''}">
                 </td>
-                <td style="color: var(--text-muted);">${formatDateOnly(item.rawDate)}</td>
-                <td class="metric" style="text-align: center;">
-                    <a href="javascript:void(0)" class="score-link" data-target="${descId}" style="display: inline-block; white-space: nowrap; text-decoration: none; border-bottom: 1px dashed var(--accent); color: inherit;" title="Mostra ragioni">
-                        ${scoreHtml}
-                    </a>
-                    <div style="display: flex; justify-content: center; margin-top: 4px;">
-                        ${j.needs_evaluation ? '<div style="font-size: 0.8em; color: var(--score-ok); margin-top: 5px;">⏳ In corso...</div>' : ''}
-                    </div>
+                <td class="c-date">${formatDateOnly(item.rawDate)}</td>
+                <td class="c-score">
+                    <a href="javascript:void(0)" class="score-link" data-target="${descId}" title="Mostra ragioni">${scoreHtml}</a>
+                    ${j.needs_evaluation ? '<div class="evaluating">In corso...</div>' : ''}
                 </td>
-                <td style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0;">
-                    <a href="javascript:void(0)" class="btn-desc" data-target="${descId}" style="${titleStyle} display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Mostra descrizione">
-                        ${titleText}
-                    </a>
+                <td class="c-title">
+                    <a href="javascript:void(0)" class="btn-desc ${titleClass}" data-target="${descId}" title="Mostra descrizione">${titleText}</a>
                 </td>
-                <td style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0;">
-                    ${item.website ? `<a href="${item.website}" target="_blank" style="color: inherit; text-decoration: none; border-bottom: 1px dotted var(--text-muted); font-weight: bold;">${escapeHtml(item.company)}</a>` : escapeHtml(item.company)}
-                    <span style="font-size: 0.8em; color: var(--text-muted); margin-left: 5px;">${item.employees ? item.employees + ' emp.' : ''}</span>
+                <td class="c-company">
+                    ${item.website ? `<a href="${item.website}" target="_blank">${escapeHtml(item.company)}</a>` : escapeHtml(item.company)}
+                    <small>${item.employees ? item.employees + ' emp.' : ''}</small>
                 </td>
             </tr>
         `;
             }).join('');
 
             return `
-        <h2>Tutte le Offerte Salvate</h2>
-        <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
-            
-            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                
-                <div style="display: flex; flex-direction: column; min-width: 250px; border-right: 1px solid var(--border); padding-right: 20px;">
+        <div class="section-head">
+            <h2>Tutte le Offerte Salvate</h2>
+            <div><span id="jobs-counter" class="metric">${totalItems}</span> <span class="muted">offerte trovate</span></div>
+        </div>
+        <div class="card">
+            <div class="filters">
+                <div class="f-date">
                     <div class="custom-inline-calendar">
                         <input type="text" id="filter-date" style="display: none;" />
                     </div>
                 </div>
 
-                <div class="filters-grid" style="grid-template-columns: 1fr 1fr; display: grid; gap: 15px; flex: 1;">
+                <div class="filters-grid">
                     <div>
-                        <label style="display:block; margin-bottom: 5px; font-size: 0.9em; color: var(--text-muted);">Azienda</label>
-                        <input type="text" id="filter-company" placeholder="Cerca azienda..." value="${state.filters.company || ''}" style="padding: 8px 10px; border-radius: 6px; background: #2c2c2c; color: #fff; border: 1px solid var(--border); width: 100%; box-sizing: border-box; height: 38px;" />
+                        <label class="field-label" for="filter-company">Azienda</label>
+                        <input type="text" id="filter-company" placeholder="Cerca azienda..." value="${state.filters.company || ''}" />
                     </div>
-
                     <div>
-                        <label style="display:block; margin-bottom: 5px; font-size: 0.9em; color: var(--text-muted); text-align: center;">Candidatura</label>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 38px;">
-                            <div class="applied-btn ${state.filters.applied === 'applied' ? 'active' : ''}" data-applied="applied" title="Candidato" style="background: ${state.filters.applied === 'applied' ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.applied === 'applied' ? 'var(--accent)' : 'var(--border)'}; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; font-size: 1.2em; transition: all 0.2s;">✔️</div>
-                            <div class="applied-btn ${state.filters.applied === 'not-applied' ? 'active' : ''}" data-applied="not-applied" title="Non candidato" style="background: ${state.filters.applied === 'not-applied' ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.applied === 'not-applied' ? 'var(--accent)' : 'var(--border)'}; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; font-size: 1.2em; transition: all 0.2s;">⭕</div>
+                        <label class="field-label" for="filter-title">Job Title</label>
+                        <input type="text" id="filter-title" placeholder="Cerca titolo..." value="${state.filters.title || ''}" />
+                    </div>
+                    <div>
+                        <span class="field-label">Candidatura</span>
+                        <div class="chips">
+                            <div class="applied-btn chip ${state.filters.applied === 'applied' ? 'active' : ''}" data-applied="applied" title="Candidato">Fatta</div>
+                            <div class="applied-btn chip ${state.filters.applied === 'not-applied' ? 'active' : ''}" data-applied="not-applied" title="Non candidato">Da fare</div>
                         </div>
                     </div>
-
                     <div>
-                        <label style="display:block; margin-bottom: 5px; font-size: 0.9em; color: var(--text-muted);">Job Title</label>
-                        <input type="text" id="filter-title" placeholder="Cerca titolo..." value="${state.filters.title || ''}" style="padding: 8px 10px; border-radius: 6px; background: #2c2c2c; color: #fff; border: 1px solid var(--border); width: 100%; box-sizing: border-box; height: 38px;" />
-                    </div>
-
-                    <div>
-                        <label style="display:block; margin-bottom: 5px; font-size: 0.9em; color: var(--text-muted); text-align: center;">Preferenza</label>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 38px;">
-                            <div class="pref-btn ${state.filters.liked === 'liked' ? 'active' : ''}" data-pref="liked" title="Liked" style="background: ${state.filters.liked === 'liked' ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.liked === 'liked' ? 'var(--accent)' : 'var(--border)'}; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; font-size: 1.2em; transition: all 0.2s;">👍</div>
-                            <div class="pref-btn ${state.filters.liked === 'disliked' ? 'active' : ''}" data-pref="disliked" title="Disliked" style="background: ${state.filters.liked === 'disliked' ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.liked === 'disliked' ? 'var(--accent)' : 'var(--border)'}; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; font-size: 1.2em; transition: all 0.2s;">👎</div>
+                        <span class="field-label">Preferenza</span>
+                        <div class="chips">
+                            <div class="pref-btn chip ${state.filters.liked === 'liked' ? 'active' : ''}" data-pref="liked" title="Liked">Like</div>
+                            <div class="pref-btn chip ${state.filters.liked === 'disliked' ? 'active' : ''}" data-pref="disliked" title="Disliked">Dislike</div>
                         </div>
                     </div>
                 </div>
 
-                <div style="display: flex; flex-direction: column; min-width: 136px; border-left: 1px solid var(--border); padding-left: 20px;">
-                    <label style="display:block; margin-bottom: 10px; font-size: 0.9em; color: var(--text-muted); text-align: center;">Fit Score</label>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 136px;">
-                        <div class="score-quadrant ${state.filters.scores && state.filters.scores.includes('golden') ? 'active' : ''}" data-score="golden" title="Top Tier" style="background: ${state.filters.scores && state.filters.scores.includes('golden') ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.scores && state.filters.scores.includes('golden') ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; height: 38px; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.2s;">🏆</div>
-                        <div class="score-quadrant ${state.filters.scores && state.filters.scores.includes('tiera') ? 'active' : ''}" data-score="tiera" title="Tier A" style="background: ${state.filters.scores && state.filters.scores.includes('tiera') ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.scores && state.filters.scores.includes('tiera') ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; height: 38px; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.2s;">⭐</div>
-                        <div class="score-quadrant ${state.filters.scores && state.filters.scores.includes('tierb') ? 'active' : ''}" data-score="tierb" title="Tier B" style="background: ${state.filters.scores && state.filters.scores.includes('tierb') ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.scores && state.filters.scores.includes('tierb') ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; height: 38px; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.2s;">✓</div>
-                        <div class="score-quadrant ${state.filters.scores && state.filters.scores.includes('scartato') ? 'active' : ''}" data-score="scartato" title="Scartato" style="background: ${state.filters.scores && state.filters.scores.includes('scartato') ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.scores && state.filters.scores.includes('scartato') ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; height: 38px; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.2s;">❌</div>
-                        <div class="score-quadrant ${state.filters.scores && state.filters.scores.includes('na') ? 'active' : ''}" data-score="na" title="N/A (Senza Score)" style="grid-column: 1 / -1; background: ${state.filters.scores && state.filters.scores.includes('na') ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.scores && state.filters.scores.includes('na') ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; height: 32px; font-size: 0.9em; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.2s; margin-top: 2px;">❔ N/A</div>
-                        <div style="grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px;">
-                            <div class="score-exclude-zero ${state.filters.excludeZero ? 'active' : ''}" style="background: ${state.filters.excludeZero ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.excludeZero ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; height: 32px; font-size: 0.9em; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.2s; white-space: nowrap;" title="Nascondi offerte con score a 0 spaccato">🚫 No 0</div>
-                            <div class="score-only-zero ${state.filters.onlyZero ? 'active' : ''}" style="background: ${state.filters.onlyZero ? 'rgba(0,255,204,0.2)' : '#2c2c2c'}; border: 1px solid ${state.filters.onlyZero ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; height: 32px; font-size: 0.9em; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.2s; white-space: nowrap;" title="Mostra solo offerte con score a 0 spaccato">✅ Only 0</div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 15px; margin-top: 5px;">
-                <div style="display: flex; gap: 10px; align-items: center;">
-                    <div style="display: flex; align-items: center; gap: 8px; margin-right: 10px;">
-                        <label style="font-size: 0.9em; color: var(--text-muted);">Per Pagina</label>
-                        <select id="filter-limit" style="padding: 6px 10px; border-radius: 6px; background: #2c2c2c; color: #fff; border: 1px solid var(--border); height: 36px; outline: none; cursor: pointer;">
-                            <option value="10" ${state.limit === 10 ? 'selected' : ''}>10</option>
-                            <option value="50" ${state.limit === 50 ? 'selected' : ''}>50</option>
-                            <option value="100" ${state.limit === 100 ? 'selected' : ''}>100</option>
-                            <option value="250" ${state.limit === 250 ? 'selected' : ''}>250</option>
-                        </select>
-                    </div>
-                    <button id="btn-clear-filters" style="height: 36px; display: flex; align-items: center; padding: 0 20px; background: var(--bg-hover); color: var(--text-light); border: 1px solid var(--border); border-radius: 6px; font-weight: 500; cursor: pointer; transition: all 0.2s;">Pulisci Filtri</button>
-                    <button id="btn-eval-selected" class="admin-only ${window.currentUser ? '' : 'hidden-auth'}" style="height: 36px; display: flex; align-items: center; padding: 0 20px; background: rgba(0,255,204,0.1); color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; transition: all 0.2s; font-weight: bold;" ${window.evalState.active ? 'disabled' : ''}>${window.evalState.active ? window.evalState.text : '🔄 Valuta Selezionati'}</button>
-                </div>
                 <div>
-                    <span id="jobs-counter" class="metric" style="font-size: 1.2em;">${totalItems}</span> <span style="color: var(--text-muted); font-size: 0.9em;">offerte trovate</span>
+                    <span class="field-label">Fit Score</span>
+                    <div class="chips">
+                        <div class="score-quadrant chip ${state.filters.scores && state.filters.scores.includes('golden') ? 'active' : ''}" data-score="golden" title="Top Tier">90+</div>
+                        <div class="score-quadrant chip ${state.filters.scores && state.filters.scores.includes('tiera') ? 'active' : ''}" data-score="tiera" title="Tier A">80-89</div>
+                        <div class="score-quadrant chip ${state.filters.scores && state.filters.scores.includes('tierb') ? 'active' : ''}" data-score="tierb" title="Tier B">70-79</div>
+                        <div class="score-quadrant chip ${state.filters.scores && state.filters.scores.includes('scartato') ? 'active' : ''}" data-score="scartato" title="Scartato">&lt; 70</div>
+                        <div class="score-quadrant chip full ${state.filters.scores && state.filters.scores.includes('na') ? 'active' : ''}" data-score="na" title="N/A (Senza Score)">Senza score</div>
+                        <div class="score-exclude-zero chip ${state.filters.excludeZero ? 'active' : ''}" title="Nascondi offerte con score a 0 spaccato">No 0</div>
+                        <div class="score-only-zero chip ${state.filters.onlyZero ? 'active' : ''}" title="Mostra solo offerte con score a 0 spaccato">Only 0</div>
+                    </div>
                 </div>
             </div>
-            
-            <div class="table-responsive" style="border-top: 1px solid var(--border); padding-top: 20px; margin-top: 5px;">
-                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9em; table-layout: fixed;">
+
+            <div class="row-between foot">
+                <div class="inline">
+                    <label class="muted" for="filter-limit">Per Pagina</label>
+                    <select id="filter-limit" style="width: auto;">
+                        <option value="10" ${state.limit === 10 ? 'selected' : ''}>10</option>
+                        <option value="50" ${state.limit === 50 ? 'selected' : ''}>50</option>
+                        <option value="100" ${state.limit === 100 ? 'selected' : ''}>100</option>
+                        <option value="250" ${state.limit === 250 ? 'selected' : ''}>250</option>
+                    </select>
+                </div>
+                <div class="actions">
+                    <button id="btn-clear-filters">Pulisci Filtri</button>
+                    <button id="btn-eval-selected" class="admin-only ${window.currentUser ? '' : 'hidden-auth'}" ${window.evalState.active ? 'disabled' : ''}>${window.evalState.active ? window.evalState.text : 'Valuta Selezionati'}</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="jobs-table">
                 <thead>
-                    <tr style="border-bottom: 1px solid var(--border);">
-                        <th style="width: 40px; text-align:center;"><input type="checkbox" id="selectAllJobs"></th>
-                        <th class="sortable" data-sort="date" style="width: 75px; cursor: pointer;">Date Seen ${state.sortCol === 'date' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
-                        <th class="sortable" data-sort="score" style="width: 80px; cursor: pointer; text-align: center;">Score ${state.sortCol === 'score' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
-                        <th class="sortable" data-sort="title" style="cursor: pointer;">Titolo ${state.sortCol === 'title' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
-                        <th class="sortable" data-sort="company" style="width: 250px; cursor: pointer;">Azienda ${state.sortCol === 'company' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
+                    <tr>
+                        <th class="c-check"><input type="checkbox" id="selectAllJobs" title="Seleziona tutte"></th>
+                        <th class="sortable c-date" data-sort="date">Date Seen ${state.sortCol === 'date' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
+                        <th class="sortable c-score" data-sort="score">Score ${state.sortCol === 'score' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
+                        <th class="sortable" data-sort="title">Titolo ${state.sortCol === 'title' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
+                        <th class="sortable c-company" data-sort="company">Azienda ${state.sortCol === 'company' ? (state.sortDir === 'asc' ? '▲' : '▼') : ''}</th>
                     </tr>
                 </thead>
                 <tbody id="job-table-body">
                     ${rows.length ? rows : '<tr><td colspan="100" style="text-align:center; padding:20px;">Nessun risultato.</td></tr>'}
                 </tbody>
-            </table>
-            
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <button class="btn-page" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''} style="padding: 6px 12px; background: var(--bg-hover); color: var(--text-light); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; ${state.page <= 1 ? 'opacity: 0.5' : ''}">&laquo; Prec</button>
-                    <span>Pagina <strong>${state.page}</strong> di ${totalPages}</span>
-                    <button class="btn-page" data-page="${state.page + 1}" ${state.page >= totalPages ? 'disabled' : ''} style="padding: 6px 12px; background: var(--bg-hover); color: var(--text-light); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; ${state.page >= totalPages ? 'opacity: 0.5' : ''}">Succ &raquo;</button>
-                </div>
+                </table>
+            </div>
+            <div class="inline" style="margin-top: 14px;">
+                <button class="btn-page" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>&laquo; Prec</button>
+                <span>Pagina <strong>${state.page}</strong> di ${totalPages}</span>
+                <button class="btn-page" data-page="${state.page + 1}" ${state.page >= totalPages ? 'disabled' : ''}>Succ &raquo;</button>
             </div>
         </div>
     `;
@@ -2495,37 +1961,26 @@
         <div class="modal-overlay" id="info-modal">
             <div class="modal-container">
                 <div class="modal-header">
-                    <h3 style="margin: 0; color: var(--accent);">Dettagli Offerta</h3>
+                    <h3>Dettagli Offerta</h3>
                     <button class="modal-close" id="btn-close-modal">&times;</button>
                 </div>
                 <div class="modal-body">
-                    <h4 style="margin-bottom: 10px; margin-top: 0;">Azioni</h4>
-                    <div style="background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; padding: 15px; margin-bottom: 20px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
-                        <a href="#" id="modal-btn-link" target="_blank" style="background: var(--accent); color: var(--bg-main); border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; text-decoration: none; transition: transform 0.2s;">Apri su LinkedIn ↗</a>
-                        
-                        <div style="display: flex; gap: 5px;">
-                            <button class="btn-like" id="modal-btn-like" data-like="true" style="border: 1px solid var(--border); padding: 8px 12px; border-radius: 4px; cursor: pointer; transition: all 0.2s;" title="Like">👍</button>
-                            <button class="btn-like" id="modal-btn-dislike" data-like="false" style="border: 1px solid var(--border); padding: 8px 12px; border-radius: 4px; cursor: pointer; transition: all 0.2s;" title="Dislike">👎</button>
-                        </div>
-
-                        <button class="btn-applied" id="modal-btn-applied" style="border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-left: auto;">
-                            Non applicato
-                        </button>
+                    <h2 id="modal-job-title-header">Description text</h2>
+                    <div id="modal-company-header" class="muted">Azienda</div>
+                    <div class="modal-actions">
+                        <a href="#" id="modal-btn-link" target="_blank" class="btn primary">Apri su LinkedIn ↗</a>
+                        <button class="btn-like" id="modal-btn-like" data-like="true" title="Like">Like</button>
+                        <button class="btn-like" id="modal-btn-dislike" data-like="false" title="Dislike">Dislike</button>
+                        <button class="btn-applied" id="modal-btn-applied">Non applicato</button>
                     </div>
-
-                    <h4 style="margin-bottom: 10px;">Metadati</h4>
-                    <div style="background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; padding: 15px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                        <div><strong style="color: var(--text-muted);">Luogo:</strong> <span id="modal-meta-location"></span></div>
-                        <div><strong style="color: var(--text-muted);">Seniority:</strong> <span id="modal-meta-seniority"></span></div>
-                        <div><strong style="color: var(--text-muted);">Compensation:</strong> <span id="modal-meta-compensation"></span></div>
-                        <div><strong style="color: var(--text-muted);">Applications:</strong> <span id="modal-meta-applications"></span></div>
-                        <div><strong style="color: var(--text-muted);">Categoria:</strong> <span id="modal-meta-category"></span></div>
-                        <div><strong style="color: var(--text-muted);">Score:</strong> <span id="modal-meta-score"></span></div>
+                    <div class="meta-grid">
+                        <div><strong>Luogo</strong><span id="modal-meta-location"></span></div>
+                        <div><strong>Seniority</strong><span id="modal-meta-seniority"></span></div>
+                        <div><strong>Compensation</strong><span id="modal-meta-compensation"></span></div>
+                        <div><strong>Applications</strong><span id="modal-meta-applications"></span></div>
+                        <div><strong>Categoria</strong><span id="modal-meta-category"></span></div>
+                        <div><strong>Score</strong><span id="modal-meta-score"></span></div>
                     </div>
-
-
-                    <h2 id="modal-job-title-header" style="margin-bottom: 5px; color: var(--accent); font-size: 1.5em; line-height: 1.2;">Description text</h2>
-                    <h3 id="modal-company-header" style="margin-bottom: 15px; margin-top: 0; color: var(--text-light); font-weight: normal; border-bottom: 1px solid var(--border); padding-bottom: 10px;">Azienda</h3>
                     <div class="desc-box" id="modal-description"></div>
                 </div>
             </div>
@@ -2533,17 +1988,17 @@
 
         <!-- Score Modal -->
         <div class="modal-overlay" id="score-modal">
-            <div class="modal-container" style="max-width: 600px;">
+            <div class="modal-container narrow">
                 <div class="modal-header">
-                    <h3 style="margin: 0; color: var(--accent);">Fit Score Reasoning</h3>
+                    <h3>Fit Score Reasoning</h3>
                     <button class="modal-close" id="btn-close-score-modal">&times;</button>
                 </div>
                 <div class="modal-body">
-                    <h4 style="margin-bottom: 10px; margin-top: 0;">Fit Reasoning (Sintesi)</h4>
-                    <div class="reasoning-box" id="modal-reasoning" style="margin-bottom: 20px;"></div>
-                    <h4 style="margin-bottom: 10px;">Score Breakdown</h4>
+                    <h4 style="margin-top: 0;">Fit Reasoning (Sintesi)</h4>
+                    <div class="reasoning-box" id="modal-reasoning"></div>
+                    <h4>Score Breakdown</h4>
                     <div class="reasoning-box">
-                        <ul id="score-reasoning-list" style="margin: 0; padding-left: 20px;"></ul>
+                        <ul id="score-reasoning-list"></ul>
                     </div>
                 </div>
             </div>
@@ -2551,39 +2006,37 @@
 
         <!-- Sandbox Modal -->
         <div class="modal-overlay" id="sandbox-modal">
-            <div class="modal-container" style="max-width: 700px; display: flex; flex-direction: column; max-height: 90vh;">
+            <div class="modal-container narrow">
                 <div class="modal-header">
-                    <h3 style="margin: 0; color: var(--accent);">✍️ Valutazione Manuale (Sandbox)</h3>
+                    <h3>Valutazione Manuale (Sandbox)</h3>
                     <button class="modal-close" id="btn-close-sandbox-modal">&times;</button>
                 </div>
-                <div class="modal-body" style="overflow-y: auto;">
-                    <div style="margin-bottom: 15px;">
-                        <label style="display: block; margin-bottom: 5px; color: var(--text-light);">Titolo dell'offerta (Importante per le Hard Rules)</label>
-                        <input type="text" id="sandbox-title" style="width: 100%; box-sizing: border-box; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-main); color: var(--text-light); font-size: 1em;" placeholder="es. Business Intelligence Analyst - Categorie Protette">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Titolo dell'offerta (Importante per le Hard Rules)</label>
+                        <input type="text" id="sandbox-title" placeholder="es. Business Intelligence Analyst - Categorie Protette">
                     </div>
-                    <div style="margin-bottom: 15px;">
-                        <label style="display: block; margin-bottom: 5px; color: var(--text-light);">Azienda (Opzionale)</label>
-                        <input type="text" id="sandbox-company" style="width: 100%; box-sizing: border-box; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-main); color: var(--text-light); font-size: 1em;" placeholder="es. SDG Group">
+                    <div class="form-group">
+                        <label>Azienda (Opzionale)</label>
+                        <input type="text" id="sandbox-company" placeholder="es. SDG Group">
                     </div>
-                    <div style="margin-bottom: 15px;">
-                        <label style="display: block; margin-bottom: 5px; color: var(--text-light);">Job Description</label>
-                        <textarea id="sandbox-desc" style="width: 100%; box-sizing: border-box; height: 200px; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-main); color: var(--text-light); font-size: 0.9em; resize: vertical;" placeholder="Incolla qui l'intera descrizione..."></textarea>
+                    <div class="form-group">
+                        <label>Job Description</label>
+                        <textarea id="sandbox-desc" style="height: 200px;" placeholder="Incolla qui l'intera descrizione..."></textarea>
                     </div>
-                    <button id="btn-sandbox-eval" style="background: var(--accent); color: var(--bg-main); border: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.2s; width: 100%; font-size: 1em;">
-                        🚀 Valuta al Volo
-                    </button>
+                    <button id="btn-sandbox-eval" class="primary wide">Valuta al Volo</button>
 
-                    <div id="sandbox-result" style="margin-top: 20px; display: none; border-top: 1px solid var(--border); padding-top: 20px;">
-                        <h3 style="margin-top:0;">Risultato</h3>
-                        <div style="display: flex; gap: 10px; align-items: baseline; margin-bottom: 15px;">
-                            <span style="font-size: 2em; font-weight: bold; color: var(--accent);" id="sandbox-score-val">--</span>
-                            <span style="color: var(--text-muted);">/ 100</span>
+                    <div id="sandbox-result" class="foot" style="display: none;">
+                        <small>Risultato</small>
+                        <div style="margin-bottom: 14px;">
+                            <span style="font-size: 40px; font-weight: 700; letter-spacing: -.03em;" id="sandbox-score-val">--</span>
+                            <span class="muted">/ 100</span>
                         </div>
-                        <h4 style="margin-bottom: 10px; margin-top: 0;">Sintesi</h4>
-                        <div class="reasoning-box" id="sandbox-reasoning" style="margin-bottom: 20px;"></div>
-                        <h4 style="margin-bottom: 10px;">Dettaglio</h4>
+                        <h4 style="margin-bottom: 10px;">Sintesi</h4>
+                        <div class="reasoning-box" id="sandbox-reasoning"></div>
+                        <h4 style="margin: 16px 0 10px;">Dettaglio</h4>
                         <div class="reasoning-box">
-                            <ul id="sandbox-score-list" style="margin: 0; padding-left: 20px;"></ul>
+                            <ul id="sandbox-score-list"></ul>
                         </div>
                     </div>
                 </div>
@@ -2636,7 +2089,7 @@
                     }
 
                     btnSandboxEval.disabled = true;
-                    btnSandboxEval.textContent = '⏳ Valutazione in corso...';
+                    btnSandboxEval.textContent = 'Valutazione in corso...';
                     
                     const resultDiv = document.getElementById('sandbox-result');
                     resultDiv.style.display = 'none';
@@ -2693,7 +2146,7 @@
                         alert("Errore durante la valutazione manuale: " + err.message);
                     } finally {
                         btnSandboxEval.disabled = false;
-                        btnSandboxEval.textContent = '🚀 Valuta al Volo';
+                        btnSandboxEval.textContent = 'Valuta al Volo';
                     }
                 });
             }
@@ -2788,7 +2241,7 @@
             if (metaScore) {
                 if (data.fit_score !== undefined && data.fit_score !== null) {
                     const scoreHtml = getScoreHtml(data.fit_score);
-                    metaScore.innerHTML = `<span style="cursor: pointer; display: inline-block; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">${scoreHtml}</span>`;
+                    metaScore.innerHTML = `<span style="cursor: pointer;" title="Mostra ragioni">${scoreHtml}</span>`;
                     metaScore.onclick = (e) => {
                         e.preventDefault();
                         const scoreReasonText = data.scoreReason || data.reason || 'Nessuna informazione disponibile.';
@@ -2834,17 +2287,17 @@
             if (btnLike && btnDislike && btnApplied) {
                 btnLike.setAttribute('data-docid', data.docId || '');
                 btnLike.setAttribute('data-current', data.liked === true ? 'true' : 'false');
-                btnLike.style.backgroundColor = data.liked === true ? '#2e7d32' : 'transparent';
+                btnLike.style.backgroundColor = data.liked === true ? 'var(--up-solid)' : 'transparent';
                 btnLike.style.color = data.liked === true ? '#fff' : 'var(--text-muted)';
 
                 btnDislike.setAttribute('data-docid', data.docId || '');
                 btnDislike.setAttribute('data-current', data.liked === false ? 'true' : 'false');
-                btnDislike.style.backgroundColor = data.liked === false ? '#c62828' : 'transparent';
+                btnDislike.style.backgroundColor = data.liked === false ? 'var(--dn-solid)' : 'transparent';
                 btnDislike.style.color = data.liked === false ? '#fff' : 'var(--text-muted)';
 
                 btnApplied.setAttribute('data-docid', data.docId || '');
                 btnApplied.setAttribute('data-applied', data.applied === true ? 'true' : 'false');
-                btnApplied.style.backgroundColor = data.applied === true ? '#2e7d32' : '#555';
+                btnApplied.style.backgroundColor = data.applied === true ? 'var(--up-solid)' : 'var(--neutral-solid)';
                 btnApplied.style.color = 'white';
                 btnApplied.textContent = data.applied === true ? 'Applicato ✓' : 'Non applicato';
             }
@@ -3163,7 +2616,7 @@ Verifica la fascia:
                     if (!confirm(`Vuoi richiedere la valutazione di ${checkedBoxes.length} job?`)) return;
 
                     btnEvalSelected.disabled = true;
-                    btnEvalSelected.textContent = '⏳ Valutazione in corso...';
+                    btnEvalSelected.textContent = 'Valutazione in corso...';
 
                     try {
                         const profileText = appData.profile || "";
@@ -3195,7 +2648,7 @@ Verifica la fascia:
 
                         for (const cb of checkedBoxes) {
                             currentCount++;
-                            window.evalState.text = `⏳ Valutazione in corso (${currentCount}/${totalCount})...`;
+                            window.evalState.text = `Valutazione in corso (${currentCount}/${totalCount})...`;
                             btnEvalSelected.textContent = window.evalState.text;
                             const docId = cb.getAttribute('data-docid');
                             if (!docId) continue;
@@ -3207,7 +2660,7 @@ Verifica la fascia:
                             const card = document.getElementById(`job-card-${docId}`);
                             if (card) {
                                 const evalDiv = card.querySelector('.job-eval-div');
-                                if (evalDiv) evalDiv.innerHTML = '<div style="font-size: 0.8em; color: var(--score-ok); margin-top: 5px;">⏳ Valutazione in corso...</div>';
+                                if (evalDiv) evalDiv.innerHTML = '<div class="evaluating">Valutazione in corso...</div>';
                             }
 
                             try {
@@ -3258,7 +2711,7 @@ Verifica la fascia:
                         window.evalState.docs.clear();
                         if (btnEvalSelected) {
                             btnEvalSelected.disabled = false;
-                            btnEvalSelected.textContent = '🔄 Valuta Selezionati';
+                            btnEvalSelected.textContent = 'Valuta Selezionati';
                         }
                         if (selectAllCheckbox) selectAllCheckbox.checked = false;
                         document.querySelectorAll('.job-checkbox').forEach(cb => cb.checked = false);
@@ -3286,14 +2739,14 @@ Verifica la fascia:
                         }
                         if (newLikedValue === true) {
                             modalBtnLike.setAttribute('data-current', 'true');
-                            modalBtnLike.style.backgroundColor = '#2e7d32';
+                            modalBtnLike.style.backgroundColor = 'var(--up-solid)';
                             modalBtnLike.style.color = '#fff';
                             modalBtnDislike.setAttribute('data-current', 'false');
                             modalBtnDislike.style.backgroundColor = 'transparent';
                             modalBtnDislike.style.color = 'var(--text-muted)';
                         } else if (newLikedValue === false) {
                             modalBtnDislike.setAttribute('data-current', 'true');
-                            modalBtnDislike.style.backgroundColor = '#c62828';
+                            modalBtnDislike.style.backgroundColor = 'var(--dn-solid)';
                             modalBtnDislike.style.color = '#fff';
                             modalBtnLike.setAttribute('data-current', 'false');
                             modalBtnLike.style.backgroundColor = 'transparent';
@@ -3330,7 +2783,7 @@ Verifica la fascia:
                             }
                         }
                         modalBtnApplied.setAttribute('data-applied', !isCurrentlyApplied ? 'true' : 'false');
-                        modalBtnApplied.style.backgroundColor = !isCurrentlyApplied ? '#2e7d32' : '#555';
+                        modalBtnApplied.style.backgroundColor = !isCurrentlyApplied ? 'var(--up-solid)' : 'var(--neutral-solid)';
                         modalBtnApplied.textContent = !isCurrentlyApplied ? 'Applicato ✓' : 'Non applicato';
                     } catch (err) {
                         alert("Errore aggiornamento: " + err.message);
