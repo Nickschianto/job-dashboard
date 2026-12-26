@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Job Search Dashboard</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23141414%22/><circle cx=%2250%22 cy=%2250%22 r=%2228%22 fill=%22none%22 stroke=%22%23f5f5f7%22 stroke-width=%227%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22%2334d399%22/></svg>">
-    <meta name="theme-color" content="#000000">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1222'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-weight='700' font-size='30' text-anchor='middle' fill='%237fa2ff'%3EJR%3C/text%3E%3C/svg%3E">
+    <meta name="theme-color" content="#0a1222">
     <!-- Flatpickr per calendario multi-selezione -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
@@ -16,37 +16,40 @@
     <script src="https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"></script>
     <style>
         /* Stile condiviso con le altre app personali:
-           sfondo nero, card #141414 raggio 18-24, pillole, bianco = selezionato, verde/rosso/ambra solo per i dati. */
+           sfondo blu notte, card blu raggio 18-24, pillole, blu = selezionato, verde/rosso/ambra solo per i dati. */
         :root {
-            --bg-main: #000;
-            --bg-card: #141414;
-            --bg-hover: rgba(255, 255, 255, .05);
-            --field: #1c1c1c;
-            --text-light: #f5f5f7;
-            --text-muted: #8e8e99;
-            --accent: #f5f5f7;
-            --border: rgba(255, 255, 255, .09);
+            --bg-main: #0a1222;
+            --bg-card: #0f1a2f;
+            --bg-hover: rgba(127, 162, 255, .07);
+            --field: #15223c;
+            --text-light: #eef2f8;
+            --text-muted: #8e9bb3;
+            --accent: #7fa2ff;
+            --accent-solid: #3560f0;
+            --accent-hover: #4a73ff;
+            --border: #1c2a45;
+            --border-strong: #2f4570;
 
             --up: #34d399;
             --dn: #fb7185;
             --warn: #fbbf24;
-            --info: #60a5fa;
+            --info: #7fa2ff;
             --up-solid: #1a7352;
             --dn-solid: #a8324a;
-            --neutral-solid: #2a2a2a;
+            --neutral-solid: #1f2e4d;
 
             --score-good: var(--up);
             --score-high: var(--up);
             --score-ok: var(--warn);
             --score-bad: var(--dn);
             --score-low: var(--dn);
-            --score-none: #8e8e99;
+            --score-none: #8e9bb3;
             color-scheme: dark;
         }
 
         * { box-sizing: border-box; }
 
-        html { background: #000; }
+        html { background: var(--bg-main); }
 
         body {
             max-width: 1180px;
@@ -61,13 +64,14 @@
 
         h1, h2, h3, h4 { margin: 0; color: var(--text-light); }
         h1 { font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
+        .logo span { color: var(--accent); }
         h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
         h3 { font-size: 16px; font-weight: 700; }
         h4 { font-size: 15px; font-weight: 700; }
         small, .muted { color: var(--text-muted); }
         small { font-size: 12px; }
         code { font-size: .9em; background: var(--field); padding: 1px 6px; border-radius: 6px; }
-        a { color: var(--text-light); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .3); text-underline-offset: 3px; }
+        a { color: var(--text-light); text-decoration: underline; text-decoration-color: rgba(127, 162, 255, .5); text-underline-offset: 3px; }
         a:hover { text-decoration-color: currentColor; }
         :focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 
@@ -89,8 +93,8 @@
             width: max-content;
             max-width: 100%;
             padding: 5px;
-            background: rgba(20, 20, 20, .92);
-            border: 1px solid #262626;
+            background: rgba(15, 26, 47, .92);
+            border: 1px solid var(--border);
             border-radius: 30px;
             -webkit-backdrop-filter: blur(28px) saturate(160%);
             backdrop-filter: blur(28px) saturate(160%);
@@ -98,7 +102,7 @@
 
         .nav-link { padding: 7px 16px; border-radius: 20px; cursor: pointer; white-space: nowrap; }
         .nav-link:hover { background: var(--bg-hover); }
-        .nav-link.active { background: var(--text-light); color: #000; font-weight: 600; }
+        .nav-link.active { background: var(--accent-solid); color: #fff; font-weight: 600; }
 
         /* --- Pulsanti --- */
         button, .btn {
@@ -109,7 +113,7 @@
             padding: 7px 14px;
             border: 1px solid transparent;
             border-radius: 20px;
-            background: rgba(255, 255, 255, .07);
+            background: rgba(127, 162, 255, .11);
             color: var(--text-light);
             font: inherit;
             font-size: 14px;
@@ -119,16 +123,16 @@
             transition: background .15s;
         }
 
-        button:hover:not(:disabled), .btn:hover { background: rgba(255, 255, 255, .13); }
+        button:hover:not(:disabled), .btn:hover { background: rgba(127, 162, 255, .2); }
         button:disabled { opacity: .4; cursor: not-allowed; }
-        button.primary, .btn.primary { background: var(--text-light); color: #000; font-weight: 600; }
-        button.primary:hover:not(:disabled), .btn.primary:hover { background: #d8d8dc; }
+        button.primary, .btn.primary { background: var(--accent-solid); color: #fff; font-weight: 600; }
+        button.primary:hover:not(:disabled), .btn.primary:hover { background: var(--accent-hover); }
         button.danger { background: transparent; border-color: var(--dn); color: var(--dn); }
         button.danger:hover:not(:disabled) { background: rgba(251, 113, 133, .1); }
         button.wide { width: 100%; min-height: 44px; }
 
         /* --- Card e righe --- */
-        .card { background: var(--bg-card); border: 1px solid #222; border-radius: 24px; padding: 18px; margin: 12px 0; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 18px; margin: 12px 0; }
         .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 12px; }
         .section-head select { width: auto; }
         .row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -143,7 +147,7 @@
 
         .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
         .badge.fruitful { background: rgba(52, 211, 153, .14); color: var(--up); }
-        .badge.unfruitful { background: var(--neutral-solid); color: #a5a5ae; }
+        .badge.unfruitful { background: var(--neutral-solid); color: #a9b6cd; }
 
         /* --- Punteggio --- */
         .score { display: inline-block; min-width: 40px; padding: 4px 9px; border-radius: 10px; font-weight: 700; text-align: center; }
@@ -151,7 +155,7 @@
         .score-green { background: rgba(52, 211, 153, .14); color: var(--up); }
         .score-orange { background: rgba(251, 191, 36, .13); color: var(--warn); }
         .score-red { background: rgba(251, 113, 133, .1); color: var(--dn); }
-        .score-grey { background: var(--neutral-solid); color: #a5a5ae; }
+        .score-grey { background: var(--neutral-solid); color: #a9b6cd; }
 
         /* --- Filtri --- */
         .filters { display: grid; grid-template-columns: 252px minmax(0, 1fr) 210px; gap: 24px; align-items: start; }
@@ -165,15 +169,15 @@
             min-height: 38px;
             padding: 0 8px;
             border-radius: 20px;
-            background: rgba(255, 255, 255, .06);
+            background: rgba(127, 162, 255, .1);
             font-size: 14px;
             white-space: nowrap;
             cursor: pointer;
             user-select: none;
             transition: background .15s;
         }
-        .chip:hover { background: rgba(255, 255, 255, .12); }
-        .chip.active { background: var(--text-light); color: #000; font-weight: 600; }
+        .chip:hover { background: rgba(127, 162, 255, .18); }
+        .chip.active { background: var(--accent-solid); color: #fff; font-weight: 600; }
         .chip.full { grid-column: 1 / -1; }
 
         input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea, select {
@@ -188,8 +192,8 @@
         }
         textarea { resize: vertical; }
         input::placeholder, textarea::placeholder { color: var(--text-muted); }
-        input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(255, 255, 255, .45); }
-        input[type="checkbox"], input[type="range"] { accent-color: var(--text-light); }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+        input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
         input[type="checkbox"] { width: 17px; height: 17px; margin: 0; vertical-align: middle; cursor: pointer; }
         input[type="range"] { width: 100%; }
 
@@ -209,12 +213,12 @@
         .custom-inline-calendar span.flatpickr-weekday { color: var(--text-muted) !important; font-weight: 400 !important; }
         .custom-inline-calendar .flatpickr-days { border: 0 !important; }
         .custom-inline-calendar .flatpickr-day { max-width: none !important; height: 32px !important; line-height: 32px !important; border: 0 !important; border-radius: 16px !important; color: var(--text-light); }
-        .custom-inline-calendar .flatpickr-day:hover { background: rgba(255, 255, 255, .12) !important; }
-        .custom-inline-calendar .flatpickr-day.today { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35) !important; }
-        .custom-inline-calendar .flatpickr-day.inRange { background: rgba(255, 255, 255, .12) !important; box-shadow: none !important; }
+        .custom-inline-calendar .flatpickr-day:hover { background: rgba(127, 162, 255, .18) !important; }
+        .custom-inline-calendar .flatpickr-day.today { box-shadow: inset 0 0 0 1px var(--accent) !important; }
+        .custom-inline-calendar .flatpickr-day.inRange { background: rgba(127, 162, 255, .18) !important; box-shadow: none !important; }
         .custom-inline-calendar .flatpickr-day.selected,
         .custom-inline-calendar .flatpickr-day.startRange,
-        .custom-inline-calendar .flatpickr-day.endRange { background: var(--text-light) !important; color: #000 !important; box-shadow: none !important; }
+        .custom-inline-calendar .flatpickr-day.endRange { background: var(--accent-solid) !important; color: #fff !important; box-shadow: none !important; }
         .custom-inline-calendar .flatpickr-day.nextMonthDay,
         .custom-inline-calendar .flatpickr-day.prevMonthDay { visibility: hidden !important; }
 
@@ -239,11 +243,11 @@
         .evaluating-card { opacity: .5; background: var(--bg-hover); }
 
         /* --- Finestre --- */
-        .modal-overlay { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .75); }
+        .modal-overlay { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; padding: 20px; background: rgba(5, 10, 20, .78); }
         .modal-overlay.active { display: flex; }
         #score-modal { z-index: 1010; }
-        #login-modal { position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; padding: 20px; background: #000; }
-        .modal-container { display: flex; flex-direction: column; width: 100%; max-width: 800px; max-height: 88vh; max-height: 88dvh; background: var(--bg-card); border: 1px solid #262626; border-radius: 24px; overflow: hidden; }
+        #login-modal { position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; padding: 20px; background: var(--bg-main); }
+        .modal-container { display: flex; flex-direction: column; width: 100%; max-width: 800px; max-height: 88vh; max-height: 88dvh; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 24px; overflow: hidden; }
         .modal-container.narrow { max-width: 640px; }
         .login-box { width: 100%; max-width: 360px; }
         .login-box h1 { margin-bottom: 20px; }
@@ -267,11 +271,11 @@
         .bar-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
         .bar-row:first-child { border: 0; }
         .bar-label { resize: horizontal; width: 260px; min-width: 150px; max-width: 600px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .bar-track { flex-grow: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .06); overflow: hidden; }
-        .bar-fill { height: 100%; border-radius: 4px; background: var(--text-light); }
+        .bar-track { flex-grow: 1; height: 8px; border-radius: 4px; background: rgba(127, 162, 255, .1); overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #3d6bff, var(--accent)); }
         .bar-value { min-width: 90px; text-align: right; }
 
-        .categories-container { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        .categories-container { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
         .category-item { flex: 0 0 300px; margin: 0; border-radius: 18px; }
         .category-header { display: flex; justify-content: space-between; gap: 14px; }
         .category-header p { margin: 5px 0 0; color: var(--text-muted); font-size: 13px; }
@@ -304,7 +308,7 @@
         .toggle-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .switch { position: relative; flex: none; width: 46px; height: 28px; }
         .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; }
-        .slider { position: absolute; inset: 0; border-radius: 28px; background: #3a3a3d; cursor: pointer; transition: background .2s; }
+        .slider { position: absolute; inset: 0; border-radius: 28px; background: #2f4570; cursor: pointer; transition: background .2s; }
         .slider:before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
         input:checked + .slider { background: var(--up); }
         input:checked + .slider:before { transform: translateX(18px); }
@@ -325,9 +329,17 @@
         #cfg-profile-editor { min-height: 500px; margin-top: 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-align: left; }
         #cfg-profile-editor .toastui-editor-defaultUI { border: 0; }
         #cfg-profile-editor button { min-height: 0; }
+        #cfg-profile-editor .toastui-editor-main,
+        #cfg-profile-editor .toastui-editor-ww-container,
+        #cfg-profile-editor .toastui-editor-md-container,
+        #cfg-profile-editor .toastui-editor-mode-switch { background: var(--field); border-color: var(--border); }
+        #cfg-profile-editor .toastui-editor-defaultUI-toolbar { background: var(--neutral-solid); border-color: var(--border); }
+        #cfg-profile-editor .toastui-editor-toolbar-icons { background-color: transparent; border-color: transparent; }
+        #cfg-profile-editor .toastui-editor-mode-switch .tab-item { background: var(--bg-card); border-color: var(--border); }
+        #cfg-profile-editor .toastui-editor-mode-switch .tab-item.active { background: var(--neutral-solid); color: var(--text-light); }
 
         /* --- Avvisi --- */
-        .toast { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 2000; padding: 12px 18px; border: 1px solid #333; border-radius: 16px; background: rgba(28, 28, 28, .95); opacity: 0; transform: translateY(100px); visibility: hidden; transition: all .25s ease-out; }
+        .toast { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 2000; padding: 12px 18px; border: 1px solid var(--border-strong); border-radius: 16px; background: rgba(21, 34, 60, .97); opacity: 0; transform: translateY(100px); visibility: hidden; transition: all .25s ease-out; }
         .toast.active { opacity: 1; transform: none; visibility: visible; }
 
         .hidden-auth { display: none !important; }
@@ -533,7 +545,7 @@
     <!-- Login Modal -->
     <div id="login-modal" style="display:flex;">
         <div class="login-box">
-            <h1>Job Radar</h1>
+            <h1 class="logo">Job Radar<span>.</span></h1>
             <div class="form-group">
                 <label for="login-email">Email</label>
                 <input type="email" id="login-email" onkeydown="if(event.key==='Enter') doLogin()">
@@ -556,7 +568,7 @@
 
     <div id="app">
         <div class="gate">
-            <h1>Job Radar</h1>
+            <h1 class="logo">Job Radar<span>.</span></h1>
             <div class="muted">Devi effettuare il login per visualizzare la dashboard.</div>
             <button class="primary" onclick="toggleAuth()">Vai al Login</button>
         </div>
@@ -801,7 +813,7 @@
                 if (modal) modal.style.display = 'flex';
                 app.innerHTML = `
                     <div class="gate">
-                        <h1>Job Radar</h1>
+                        <h1 class="logo">Job Radar<span>.</span></h1>
                         <div class="muted">Inserisci le tue credenziali nel modulo per accedere alla dashboard.</div>
                         <button class="primary" onclick="toggleAuth()">Apri Login</button>
                     </div>
@@ -813,7 +825,7 @@
             try {
             app.innerHTML = `
                 <header class="top">
-                    <h1>Job Radar</h1>
+                    <h1 class="logo">Job Radar<span>.</span></h1>
                     <div class="who">
                         ${window.currentUser ? `<small class="email">${window.currentUser.email || 'Utente'}</small>` : ''}
                         <span class="bot"><i class="${botStatus}"></i>BOT: ${botStatus.toUpperCase()}</span>
