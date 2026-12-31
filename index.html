@@ -660,6 +660,24 @@
             return window.doc(window.db, "jobs", docId);
         }
 
+        // Stato del caricamento offerte: distingue "sto caricando" e "connessione fallita" da "archivio vuoto"
+        let jobsStatus = 'loading'; // 'loading' | 'ready' | 'error'
+        let jobsLoadId = 0;
+        const JOBS_RETRY_DELAYS = [1000, 3000, 6000];
+
+        async function fetchJobsSnapshot() {
+            let snapshot = await window.getDocs(getUserCol("jobs"));
+            if (snapshot.empty && window.currentUser && window.currentUser.uid) {
+                // Fallback su collezione root storica se l'utente non ha ancora job privati
+                snapshot = await window.getDocs(window.collection(window.db, "jobs"));
+            }
+            // Senza connessione Firestore risponde con una cache vuota invece di dare errore
+            if (snapshot.empty && snapshot.metadata && snapshot.metadata.fromCache) {
+                throw new Error("Firestore non raggiungibile");
+            }
+            return snapshot;
+        }
+
         async function loadDataFromFirestore() {
             const appDiv = document.getElementById('app');
             if (!appDiv) return;
@@ -673,29 +691,43 @@
             }
             window._activeUnsubscribes = [];
 
+            const loadId = ++jobsLoadId;
+            jobsStatus = 'loading';
+
             // Renderizza subito l'interfaccia utente pulita
             if (typeof render === 'function') render();
 
             try {
-                // 1. Caricamento una-tantum dei Jobs dell'utente (con fallback alla collezione storica root)
-                try {
-                    let jobsSnapshot = await window.getDocs(getUserCol("jobs"));
-                    if (jobsSnapshot.empty && window.currentUser && window.currentUser.uid) {
-                        // Fallback su collezione root storica se l'utente non ha ancora job privati
-                        jobsSnapshot = await window.getDocs(window.collection(window.db, "jobs"));
+                // 1. Caricamento una-tantum dei Jobs dell'utente (non blocca gli altri dati)
+                (async () => {
+                    for (let attempt = 0; ; attempt++) {
+                        try {
+                            const jobsSnapshot = await fetchJobsSnapshot();
+                            if (loadId !== jobsLoadId) return;
+                            let job_store = {};
+                            jobsSnapshot.forEach((doc) => {
+                                const data = doc.data();
+                                const key = data.url || doc.id;
+                                data._doc_id = doc.id;
+                                job_store[key] = data;
+                            });
+                            appData.job_store = job_store;
+                            jobsStatus = 'ready';
+                            debouncedRender();
+                            return;
+                        } catch (error) {
+                            console.error("Jobs sync error:", error);
+                            if (loadId !== jobsLoadId) return;
+                            if (attempt >= JOBS_RETRY_DELAYS.length) {
+                                jobsStatus = 'error';
+                                debouncedRender();
+                                return;
+                            }
+                            await new Promise(resolve => setTimeout(resolve, JOBS_RETRY_DELAYS[attempt]));
+                            if (loadId !== jobsLoadId) return;
+                        }
                     }
-                    let job_store = {};
-                    jobsSnapshot.forEach((doc) => {
-                        const data = doc.data();
-                        const key = data.url || doc.id;
-                        data._doc_id = doc.id;
-                        job_store[key] = data;
-                    });
-                    appData.job_store = job_store;
-                    debouncedRender();
-                } catch (error) {
-                    console.error("Jobs sync error:", error);
-                }
+                })();
 
                 // 2. Ascolto in tempo reale della Search Memory dell'utente (con fallback)
                 const unsub1 = window.onSnapshot(getUserCol("search_memory"), async (snapshot) => {
@@ -1709,7 +1741,15 @@
             const jobs = appData.job_store || {};
             const urls = Object.keys(jobs);
 
-            if (!urls.length) return '<div class="card">Nessuna offerta salvata.</div>';
+            if (!urls.length) {
+                if (jobsStatus === 'loading') return '<div class="card">Carico le offerte...</div>';
+                if (jobsStatus === 'error') return `
+                    <div class="card row-between">
+                        <span class="error">Non riesco a collegarmi al database. Le offerte non sono perse: controlla la connessione e riprova.</span>
+                        <button class="primary" onclick="loadDataFromFirestore()">Riprova</button>
+                    </div>`;
+                return '<div class="card">Nessuna offerta salvata.</div>';
+            }
 
             const uniqueDates = new Set();
             const uniqueKeywords = new Set();
