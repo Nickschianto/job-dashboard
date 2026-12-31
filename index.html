@@ -653,8 +653,12 @@
             return window.doc(window.db, "app_state", docName);
         }
 
+        // true se le offerte mostrate vengono dalla raccolta comune "jobs": le modifiche vanno scritte li,
+        // perche in users/{uid}/jobs quei documenti non esistono
+        let jobsFromRoot = false;
+
         function getUserJobDoc(docId) {
-            if (window.currentUser && window.currentUser.uid) {
+            if (!jobsFromRoot && window.currentUser && window.currentUser.uid) {
                 return window.doc(window.db, "users", window.currentUser.uid, "jobs", docId);
             }
             return window.doc(window.db, "jobs", docId);
@@ -667,15 +671,17 @@
 
         async function fetchJobsSnapshot() {
             let snapshot = await window.getDocs(getUserCol("jobs"));
+            let fromRoot = false;
             if (snapshot.empty && window.currentUser && window.currentUser.uid) {
                 // Fallback su collezione root storica se l'utente non ha ancora job privati
                 snapshot = await window.getDocs(window.collection(window.db, "jobs"));
+                fromRoot = true;
             }
             // Senza connessione Firestore risponde con una cache vuota invece di dare errore
             if (snapshot.empty && snapshot.metadata && snapshot.metadata.fromCache) {
                 throw new Error("Firestore non raggiungibile");
             }
-            return snapshot;
+            return { snapshot, fromRoot };
         }
 
         async function loadDataFromFirestore() {
@@ -702,7 +708,7 @@
                 (async () => {
                     for (let attempt = 0; ; attempt++) {
                         try {
-                            const jobsSnapshot = await fetchJobsSnapshot();
+                            const { snapshot: jobsSnapshot, fromRoot } = await fetchJobsSnapshot();
                             if (loadId !== jobsLoadId) return;
                             let job_store = {};
                             jobsSnapshot.forEach((doc) => {
@@ -712,6 +718,7 @@
                                 job_store[key] = data;
                             });
                             appData.job_store = job_store;
+                            jobsFromRoot = fromRoot;
                             jobsStatus = 'ready';
                             debouncedRender();
                             return;
