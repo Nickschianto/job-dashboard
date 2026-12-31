@@ -1053,7 +1053,7 @@
 
             try {
                 // 1. Trigger GitHub Actions workflow via API
-                const resp = await fetch('https://api.github.com/repos/Nickschianto/linkedin-scraper/actions/workflows/daily_scrape.yml/dispatches', {
+                const resp = await fetch('https://api.github.com/repos/milaninicola/linkedin-scraper/actions/workflows/daily_scrape.yml/dispatches', {
                     method: 'POST',
                     headers: {
                         'Authorization': `token ${githubPat}`,
