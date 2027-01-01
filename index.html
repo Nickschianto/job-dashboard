@@ -264,6 +264,13 @@
         .reasoning-box { padding: 14px 16px; border-radius: 14px; background: var(--field); line-height: 1.55; }
         .reasoning-box ul { margin: 0; padding-left: 18px; }
         .reasoning-box li + li { margin-top: 6px; }
+        .why-box { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--field); line-height: 1.5; overflow-wrap: anywhere; }
+        .why-box strong { display: block; }
+        .why-box ul { margin: 8px 0 0; padding-left: 18px; }
+        .why-box li + li { margin-top: 4px; }
+        .why-box .pro::marker { color: var(--up); }
+        .why-box .contro { color: var(--dn); }
+        .why-box button { margin-top: 10px; }
         .desc-box { margin-top: 18px; white-space: pre-wrap; line-height: 1.6; overflow-wrap: anywhere; }
         .desc-box mark { background: rgba(251, 191, 36, .2); color: inherit; border-radius: 3px; padding: 0 2px; }
         .error { color: var(--dn); font-size: 13px; }
@@ -2057,6 +2064,7 @@
                         <div><strong>Categoria</strong><span id="modal-meta-category"></span></div>
                         <div><strong>Score</strong><span id="modal-meta-score"></span></div>
                     </div>
+                    <div class="why-box" id="modal-why"></div>
                     <div class="desc-box" id="modal-description"></div>
                 </div>
             </div>
@@ -2301,7 +2309,56 @@
             }
         }
 
+        // Spiega in breve il voto usando solo il motivo gia salvato (Gemini o regole fisse): niente rivalutazioni
+        function renderWhy(data) {
+            const box = document.getElementById('modal-why');
+            if (!box) return;
+            const score = data.fit_score;
+            const threshold = (appData.config && appData.config.evaluation && appData.config.evaluation.min_fit_score) || 75;
+
+            if (score === undefined || score === null) {
+                const failed = String(data.reason || '').startsWith('Errore');
+                box.innerHTML = `<strong>Senza voto</strong>${failed ? 'La valutazione non è riuscita.' : 'Non è ancora stata valutata.'}`;
+                return;
+            }
+
+            let text = data.scoreReason || '';
+            if (!text.includes('\n')) text = text.replace(/\s+([\*•])\s+/g, '\n$1 ');
+            const lines = text.split('\n').map(l => l.replace(/^\s*[\*\-•]\s*/, '').replace(/\s+come da profilo/gi, '').trim()).filter(Boolean);
+
+            const points = [];
+            if (score === 0) {
+                const rule = lines.find(l => l.includes('HARD RULES')) || lines[0] || '';
+                const why = rule.replace(/^.*?HARD RULES\]?:?\s*/, '').replace(/^Scartata automaticamente:\s*/i, '').replace(/^Violazione rilevata:\s*/i, '').replace(/\s*->.*$/, '').trim();
+                if (why) points.push({ text: why, type: 'contro' });
+            } else {
+                const signed = /(^|[^\w\d])([+\-−])\s?\d{1,2}(?![\d%])(?!\s*(anni|years))/;
+                lines.forEach(line => {
+                    if (/^\W*(\[?Subtotale|Punteggio (finale|grezzo)|💡|Mio giudizio)/i.test(line) || /Nessuna violazione/i.test(line)) return;
+                    const match = line.match(signed);
+                    const isNote = /Corretto dal codice|Violazione|Perché sì|Rischio|Attenzione/i.test(line);
+                    if (!match && !isNote) return;
+                    const fixed = line.match(/Corretto dal codice da (\d+) a (\d+)/i);
+                    const negative = fixed ? +fixed[2] < +fixed[1] : match ? match[2] !== '+' : /Violazione|Rischio|Attenzione/i.test(line);
+                    points.push({ text: line.replace(/^\W*\[([^\]]+)\]:?/, '$1:').replace(/^⚙️\s*/, ''), type: negative ? 'contro' : 'pro' });
+                });
+            }
+
+            let verdict;
+            if (score === 0) verdict = 'Scartata: voto 0';
+            else if (score >= threshold) verdict = `Promossa: voto ${score}, la soglia è ${threshold}`;
+            else verdict = `Sotto soglia: voto ${score}, ne servono ${threshold}`;
+
+            // Se il motivo non ha voci riconoscibili si mostra la sintesi salvata, senza inventare nulla
+            const body = points.length
+                ? `<ul>${points.map(p => `<li class="${p.type}">${escapeHtml(p.text)}</li>`).join('')}</ul>`
+                : `<div>${escapeHtml(String(data.reason || 'Nessun motivo salvato.').split(/(?<=\.)\s+/).slice(0, 2).join(' '))}</div>`;
+            box.innerHTML = `<strong>${verdict}</strong>${body}<button type="button" id="btn-why-more">Leggi tutto</button>`;
+            document.getElementById('btn-why-more').onclick = () => document.querySelector('#modal-meta-score span[title]')?.click();
+        }
+
         function openJobModal(data) {
+            renderWhy(data);
             const headerEl = document.getElementById('modal-job-title-header');
             if (headerEl) headerEl.textContent = data.title || 'Description text';
             const companyEl = document.getElementById('modal-company-header');
