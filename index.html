@@ -160,6 +160,7 @@
         /* --- Filtri --- */
         .filters { display: grid; grid-template-columns: 252px minmax(0, 1fr) 210px; gap: 24px; align-items: start; }
         .filters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .f-category { grid-column: 1 / -1; }
         .field-label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 13px; }
         .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
         .chip {
@@ -1956,6 +1957,13 @@
                             <div class="pref-btn chip ${state.filters.liked === 'disliked' ? 'active' : ''}" data-pref="disliked" title="Disliked">Dislike</div>
                         </div>
                     </div>
+                    <div class="f-category">
+                        <label class="field-label" for="filter-category">Categoria</label>
+                        <select id="filter-category">
+                            <option value="">Tutte le categorie</option>
+                            ${categoryOptions}
+                        </select>
+                    </div>
                 </div>
 
                 <div>
@@ -2372,6 +2380,8 @@
 
                 if (fCompany) appData.uiState.filters.company = fCompany.value;
                 if (fTitle) appData.uiState.filters.title = fTitle.value;
+                const fCategory = document.getElementById('filter-category');
+                if (fCategory) appData.uiState.filters.category = fCategory.value;
 
                 if (fLimit) appData.uiState.limit = parseInt(fLimit.value) || 10;
 
@@ -2379,7 +2389,7 @@
                 render();
             };
 
-            ['filter-limit', 'filter-company', 'filter-title'].forEach(id => {
+            ['filter-limit', 'filter-company', 'filter-title', 'filter-category'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
                     el.addEventListener('change', updateFilters);
