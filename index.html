@@ -654,6 +654,11 @@
             return window.doc(window.db, "app_state", docName);
         }
 
+        // Stato del bot: documento comune, lo stesso che legge e scrive lo scraper lanciato da GitHub
+        function getTriggerDoc() {
+            return window.doc(window.db, "app_state", "trigger");
+        }
+
         // true se le offerte mostrate vengono dalla raccolta comune "jobs": le modifiche vanno scritte li,
         // perche in users/{uid}/jobs quei documenti non esistono
         let jobsFromRoot = false;
@@ -783,8 +788,8 @@
                 });
                 window._activeUnsubscribes.push(unsub3);
 
-                // 5. Ascolto in tempo reale del Trigger (Stato Scraper) dell'utente
-                const unsub4 = window.onSnapshot(getUserDoc("trigger"), (doc) => {
+                // 5. Ascolto in tempo reale del Trigger (stato dello scraper, documento comune)
+                const unsub4 = window.onSnapshot(getTriggerDoc(), (doc) => {
                     if (doc.exists()) {
                         const data = doc.data();
                         botStatus = data.status || 'idle';
@@ -1083,7 +1088,11 @@
                 return;
             }
 
-            if (!confirm("Avviare una nuova ricerca con i parametri cloud correnti?")) return;
+            // Un nuovo avvio cancellerebbe lo stop non ancora letto dallo scraper
+            const startMessage = botStatus === 'stopping'
+                ? "Lo stop della ricerca precedente non è ancora confermato. Se avvii ora lo annulli e rischi due ricerche a pagamento insieme. Avviare lo stesso?"
+                : "Avviare una nuova ricerca con i parametri cloud correnti?";
+            if (!confirm(startMessage)) return;
 
             const githubPat = (appData.config && appData.config.github) ? appData.config.github.pat : '';
             if (!githubPat) {
@@ -1108,7 +1117,7 @@
                 }
 
                 // 2. Aggiorna stato su Firestore
-                await window.setDoc(getUserDoc("trigger"), {
+                await window.setDoc(getTriggerDoc(), {
                     status: 'pending',
                     current_query: 'Workflow GitHub Actions avviato...',
                     timestamp: window.serverTimestamp()
@@ -1127,7 +1136,7 @@
             if (!window.currentUser) { window.toggleAuth(); return; }
             if (!confirm("Sei sicuro di voler fermare la ricerca in corso?")) return;
             try {
-                await window.setDoc(getUserDoc("trigger"), {
+                await window.setDoc(getTriggerDoc(), {
                     status: 'stopping',
                     stop: true,
                     timestamp: window.serverTimestamp()
