@@ -1098,7 +1098,7 @@
             // Un nuovo avvio cancellerebbe lo stop non ancora letto dallo scraper
             const startMessage = botStatus === 'stopping'
                 ? "Lo stop della ricerca precedente non è ancora confermato. Se avvii ora lo annulli e rischi due ricerche a pagamento insieme. Avviare lo stesso?"
-                : "Ricerca completa: 11 stringhe in tutte le 18 zone, fino a circa $6,40 di credito Apify, la meta con Starter (mai oltre il credito rimasto: se non basta, le ultime zone restano fuori). Avviare?";
+                : "Ricerca completa: 11 stringhe a Milano e 7 nelle altre 15 zone, fino a circa $4,75 di credito Apify, la meta con Starter (mai oltre il credito rimasto: se non basta, le ultime zone restano fuori). Avviare?";
             if (!confirm(startMessage)) return;
 
             const githubPat = (appData.config && appData.config.github) ? appData.config.github.pat : '';
