@@ -945,6 +945,7 @@
             return `
                 ${renderHeader()}
                 ${renderKeywordMap()}
+                ${renderQueryYield()}
                 ${renderCategorie()}
                 <div class="section-head">
                     <div>
@@ -1520,6 +1521,60 @@
         </div>
         <div class="card">
             ${bars || '<div class="muted">Nessuna keyword con risultati utili trovata.</div>'}
+        </div>
+    `;
+        }
+
+        // Le 11 stringhe di config.yaml (search_plan.queries), riconosciute dal primo termine:
+        // cosi la vista regge se in coda a una stringa si aggiungono termini
+        const SEARCH_QUERIES = [
+            ['CRM', '"marketing automation"'], ['Digital', '"digital marketing"'], ['Analytics', '"marketing analyst"'],
+            ['Brand e category', '"brand manager"'], ['Marketing e progetti', '"marketing manager"'],
+            ['Comunicazione', '"communication specialist"'], ['Sales', '"account manager"'], ['Media', '"performance marketing"'],
+            ['Ingresso', '"marketing graduate program"'], ['Tool', '"Google Analytics 4"'], ['AI', '"AI marketing"']
+        ];
+
+        // La stringa che ha trovato l'offerta sta nell'URL di ricerca salvato da Apify (job_data.inputUrl)
+        function queryName(job) {
+            let keywords = null;
+            try { keywords = new URL(job.job_data.inputUrl).searchParams.get('keywords'); } catch (e) { return null; }
+            const match = keywords && SEARCH_QUERIES.find(q => keywords.startsWith(q[1]));
+            return match ? match[0] : null;
+        }
+
+        function renderQueryYield() {
+            const jobs = Object.values(appData.job_store || {});
+            if (!jobs.length) return '';
+
+            const rows = SEARCH_QUERIES.map(q => ({ name: q[0], found: 0, top: 0, pending: 0 }));
+            let other = 0;
+            jobs.forEach(j => {
+                const row = rows.find(r => r.name === queryName(j));
+                if (!row) { other += 1; return; }
+                row.found += 1;
+                if (j.fit_score === null || j.fit_score === undefined) row.pending += 1;
+                else if (j.fit_score >= 85) row.top += 1;
+            });
+            rows.sort((a, b) => b.top - a.top || b.found - a.found);
+            const maxTop = Math.max(...rows.map(r => r.top), 1);
+
+            const bars = rows.map(r => `
+            <div class="bar-row">
+                <div class="bar-label">${r.name}</div>
+                <div class="bar-track">
+                    <div class="bar-fill" style="width: ${(r.top / maxTop) * 100}%;"></div>
+                </div>
+                <div class="bar-value"><strong>${r.top}</strong> da 85+ su ${r.found}${r.found ? ` (${Math.round((r.top / r.found) * 100)}%)` : ''}${r.pending ? ` · ${r.pending} senza voto` : ''}</div>
+            </div>`).join('');
+
+            return `
+        <div class="section-head">
+            <div>
+                <h2>Resa per stringa</h2>
+                <small>Offerte salvate, tutte le zone e tutte le date. Un annuncio trovato da più stringhe conta una volta sola.${other ? ` Escluse ${other} offerte senza una delle 11 stringhe (ricerche vecchie o siti carriera).` : ''}</small>
+            </div>
+        </div>
+        <div class="card">${bars}
         </div>
     `;
         }
